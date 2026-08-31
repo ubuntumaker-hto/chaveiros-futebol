@@ -2,319 +2,562 @@
 <html lang="pt-BR">
 
 <head>
-  <meta charset="UTF-8">
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
+    <meta charset="UTF-8">
 
-  <title>NuRIA Cuttle - Chaveiro de Futebol</title>
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-  <link
-    rel="stylesheet"
-    href="style.css"
-  >
+    <title>Gerador de chaveiros de futebol - NuRIA</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css?v=6"
+    >
+
 </head>
+
 
 <body>
 
-  <main class="container">
 
-    <header>
+<main class="container">
 
-      <h1>
-        Chaveiro de Futebol
-      </h1>
 
-      <p>
-        Carregue o escudo do seu time em formato SVG.
-      </p>
+    <!-- ========================================= -->
+    <!-- CABEÇALHO                                 -->
+    <!-- ========================================= -->
+
+    <header class="cabecalho">
+
+        <div>
+
+            <h1>
+                Gerador de chaveiros de futebol - NuRIA
+            </h1>
+
+            <p>
+                Carregue um escudo em SVG, ajuste a geometria
+                e gere o arquivo vetorial para corte e gravação a laser.
+            </p>
+
+        </div>
+
+
+        <div
+            id="statusPathKit"
+            class="status-pathkit"
+        >
+            Carregando motor vetorial...
+        </div>
 
     </header>
 
 
-    <!-- ================================================= -->
-    <!-- CONTROLES                                         -->
-    <!-- ================================================= -->
 
-    <section class="panel">
+    <!-- ========================================= -->
+    <!-- PAINEL                                    -->
+    <!-- ========================================= -->
 
-      <div class="top-controls">
+    <div class="painel">
 
-        <label class="upload-box">
 
-          <span>
-            Selecionar arquivo SVG
-          </span>
+        <!-- ===================================== -->
+        <!-- VISUALIZAÇÃO                          -->
+        <!-- ===================================== -->
 
-          <input
-            type="file"
-            id="svgInput"
-            accept=".svg,image/svg+xml"
-          >
+        <section class="visualizacao">
 
-        </label>
 
+            <div class="visualizacao-cabecalho">
 
-        <div
-          id="fileName"
-          class="file-name"
-        >
-          Nenhum arquivo selecionado
-        </div>
+                <div>
 
-      </div>
+                    <h2>
+                        Visualização
+                    </h2>
 
+                    <p>
+                        Grade em milímetros.
+                        Vermelho = corte;
+                        azul = gravação;
+                        preto = preenchimento opcional.
+                    </p>
 
-      <!-- ================================================= -->
-      <!-- INFORMAÇÕES                                       -->
-      <!-- ================================================= -->
+                </div>
 
-      <div
-        id="info"
-        class="info hidden"
-      >
 
-        <div class="info-item">
+                <div
+                    id="dimensoesFinais"
+                    class="dimensoes-finais"
+                >
+                    Dimensões finais: —
+                </div>
 
-          <span>
-            Altura do escudo
-          </span>
+            </div>
 
-          <strong id="heightInfo">
-            --
-          </strong>
 
-        </div>
 
+            <!-- PRANCHETA -->
 
-        <div class="info-item">
+            <div class="preview-scroll">
 
-          <span>
-            Largura do escudo
-          </span>
+                <div
+                    id="mesaMedicao"
+                    class="mesa-medicao"
+                >
 
-          <strong id="widthInfo">
-            --
-          </strong>
+                    <div class="canto-regua">
+                        mm
+                    </div>
 
-        </div>
 
-      </div>
+                    <div
+                        id="reguaHorizontal"
+                        class="regua-horizontal"
+                    ></div>
 
 
-      <!-- ================================================= -->
-      <!-- CONTROLES DO CHAVEIRO                              -->
-      <!-- ================================================= -->
+                    <div
+                        id="reguaVertical"
+                        class="regua-vertical"
+                    ></div>
 
-      <div
-        id="outlineControls"
-        class="controls hidden"
-      >
 
-        <!-- TAMANHO -->
+                    <div
+                        id="areaMedicao"
+                        class="area-medicao"
+                    >
 
-        <div class="control-block">
+                        <div
+                            id="pecaPreview"
+                            class="peca-preview"
+                        ></div>
 
-          <label for="sizeInput">
 
-            Tamanho
+                        <div
+                            id="medidasPreview"
+                            class="medidas-preview"
+                        >
+                            —
+                        </div>
 
-            <strong>
-              <span id="sizeValue">
-                30
-              </span>
-              mm
-            </strong>
+                    </div>
 
-          </label>
+                </div>
 
+            </div>
 
-          <input
-            type="range"
-            id="sizeInput"
-            min="20"
-            max="35"
-            step="1"
-            value="30"
-          >
 
-        </div>
 
+            <!-- AÇÕES -->
 
-        <!-- MARGEM -->
+            <div class="acoes-preview">
 
-        <div class="control-block">
+                <button
+                    id="baixar"
+                    disabled
+                >
+                    Baixar SVG
+                </button>
 
-          <label for="marginInput">
+            </div>
 
-            Margem da base
 
-            <strong>
-              <span id="marginValue">
-                2.0
-              </span>
-              mm
-            </strong>
+            <div
+                id="mensagem"
+                class="mensagem"
+            ></div>
 
-          </label>
 
 
-          <input
-            type="range"
-            id="marginInput"
-            min="0.5"
-            max="5"
-            step="0.1"
-            value="2"
-          >
+            <!-- LEGENDA -->
 
-        </div>
+            <div class="legenda">
 
+                <span class="legenda-corte">
+                    ● Corte
+                </span>
 
-        <!-- ARGOLA -->
+                <span class="legenda-gravacao">
+                    ● Gravação
+                </span>
 
-        <div class="control-block">
+                <span class="legenda-preto">
+                    ● Preenchimento preto opcional
+                </span>
 
-          <label for="ringPosition">
+            </div>
 
-            Posição da argola
 
-            <strong>
-              <span id="ringPositionValue">
-                25
-              </span>%
-            </strong>
+        </section>
 
-          </label>
 
 
-          <input
-            type="range"
-            id="ringPosition"
-            min="5"
-            max="95"
-            step="1"
-            value="25"
-          >
+        <!-- ===================================== -->
+        <!-- CONTROLES                             -->
+        <!-- ===================================== -->
 
-        </div>
+        <section class="controles">
 
 
-        <button
-          id="generateBase"
-          class="primary-button"
-        >
-          Gerar chaveiro
-        </button>
+            <!-- ================================= -->
+            <!-- ARQUIVO                           -->
+            <!-- ================================= -->
 
-      </div>
+            <div class="grupo-controle">
 
-    </section>
+                <label for="arquivoSvg">
+                    Escudo do time
+                </label>
 
 
-    <!-- ================================================= -->
-    <!-- PREVIEWS                                           -->
-    <!-- ================================================= -->
+                <div class="acoes-arquivo">
 
-    <section class="preview-section">
+                    <label
+                        for="arquivoSvg"
+                        class="botao-upload"
+                    >
+                        Selecionar arquivo SVG
+                    </label>
 
-      <div class="preview-grid">
 
+                    <a
+                        class="botao-logos"
+                        href="https://football-logos.cc/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Abrir site com logotipos de times de futebol"
+                    >
+                        Buscar logotipo
+                    </a>
 
-        <!-- ESCUDO -->
+                </div>
 
-        <article class="preview-card">
 
-          <div class="preview-title">
+                <input
+                    type="file"
+                    id="arquivoSvg"
+                    accept=".svg,image/svg+xml"
+                    hidden
+                >
 
-            <h2>
-              Escudo
-            </h2>
 
-            <span
-              id="sizeBadge"
-              class="badge"
+                <small id="nomeArquivo">
+                    Nenhum arquivo selecionado.
+                </small>
+
+            </div>
+
+
+
+            <div
+                id="previewArquivo"
+                class="preview-arquivo"
             >
-              30 mm
-            </span>
-
-          </div>
+                O escudo carregado aparecerá aqui.
+            </div>
 
 
-          <p class="section-description">
-            SVG original dimensionado proporcionalmente.
-          </p>
+
+            <!-- ================================= -->
+            <!-- GEOMETRIA                         -->
+            <!-- ================================= -->
+
+            <div class="separador">
+                Geometria
+            </div>
 
 
-          <div
-            id="preview"
-            class="preview-box"
-          >
 
-            <span class="placeholder">
-              O escudo aparecerá aqui
-            </span>
+            <div class="grupo-controle">
 
-          </div>
+                <label for="tamanhoEscudo">
 
-        </article>
+                    Tamanho:
+
+                    <strong id="valorTamanhoEscudo">
+                        30 mm
+                    </strong>
+
+                </label>
 
 
-        <!-- CHAVEIRO -->
+                <input
+                    type="range"
+                    id="tamanhoEscudo"
+                    min="20"
+                    max="35"
+                    value="30"
+                    step="1"
+                >
 
-        <article class="preview-card">
 
-          <div class="preview-title">
+                <small>
+                    Altura nominal do escudo.
+                </small>
 
-            <h2>
-              Chaveiro
-            </h2>
+            </div>
 
-            <span
-              id="vectorBadge"
-              class="badge badge-vector hidden"
+
+
+            <div class="grupo-controle">
+
+                <label for="borda">
+
+                    Margem da base:
+
+                    <strong id="valorBorda">
+                        2.0 mm
+                    </strong>
+
+                </label>
+
+
+                <input
+                    type="range"
+                    id="borda"
+                    min="0.5"
+                    max="5"
+                    value="2"
+                    step="0.1"
+                >
+
+            </div>
+
+
+
+            <div class="grade-parametros">
+
+
+                <div class="grupo-controle">
+
+                    <label for="furo">
+                        Furo
+                    </label>
+
+
+                    <div class="campo-unidade">
+
+                        <input
+                            type="number"
+                            id="furo"
+                            value="3.0"
+                            min="2"
+                            max="8"
+                            step="0.1"
+                        >
+
+                        <span>
+                            mm
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="grupo-controle">
+
+                    <label for="espessuraArgola">
+                        Borda do furo
+                    </label>
+
+
+                    <div class="campo-unidade">
+
+                        <input
+                            type="number"
+                            id="espessuraArgola"
+                            value="0.75"
+                            min="0.5"
+                            max="5"
+                            step="0.05"
+                        >
+
+                        <span>
+                            mm
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+            <small class="nota-argola">
+                Argola padrão: 4,5 mm de diâmetro externo
+                (furo 3,0 mm + borda radial 0,75 mm).
+            </small>
+
+
+
+            <div class="grupo-controle">
+
+                <label for="posicaoArgola">
+
+                    Posição da argola:
+
+                    <strong id="valorPosicaoArgola">
+                        25%
+                    </strong>
+
+                </label>
+
+
+                <input
+                    type="range"
+                    id="posicaoArgola"
+                    min="5"
+                    max="95"
+                    value="25"
+                    step="1"
+                >
+
+            </div>
+
+
+
+            <!-- ================================= -->
+            <!-- IDENTIFICAÇÃO                     -->
+            <!-- ================================= -->
+
+            <div class="separador">
+                Identificação
+            </div>
+
+
+
+            <div class="grupo-controle grupo-identificacao">
+
+                <label class="opcao-checkbox">
+
+                    <input
+                        type="checkbox"
+                        id="identificarAutor"
+                    >
+
+
+                    <span>
+
+                        <strong>
+                            Identificar autor
+                        </strong>
+
+                        <small>
+                            Nome em azul 5 mm abaixo da peça.
+                        </small>
+
+                    </span>
+
+                </label>
+
+            </div>
+
+
+
+            <div class="grupo-controle">
+
+                <label for="nomeAutor">
+                    Nome do autor
+                </label>
+
+
+                <input
+                    type="text"
+                    id="nomeAutor"
+                    maxlength="40"
+                    placeholder="Ex.: Herbert"
+                    disabled
+                >
+
+            </div>
+
+
+
+            <!-- ================================= -->
+            <!-- SAÍDA LASER                       -->
+            <!-- ================================= -->
+
+            <div class="separador">
+                Saída para laser
+            </div>
+
+
+
+            <div class="grupo-controle">
+
+                <label
+                    class="opcao-checkbox opcao-preenchimento"
+                >
+
+                    <input
+                        type="checkbox"
+                        id="preenchimentoPreto"
+                    >
+
+
+                    <span>
+
+                        <strong>
+                            Preenchimento preto
+                        </strong>
+
+                        <small>
+                            Opcional. A gravação preenchida demora mais.
+                        </small>
+
+                    </span>
+
+                </label>
+
+            </div>
+
+
+
+            <button
+                id="gerarChaveiro"
+                class="botao-gerar"
+                disabled
             >
-              Vetorial
-            </span>
-
-          </div>
+                Gerar Chaveiro
+            </button>
 
 
-          <p class="section-description">
-            Vermelho = linhas de corte.
-          </p>
+        </section>
 
 
-          <div
-            id="basePreview"
-            class="preview-box"
-          >
-
-            <span class="placeholder">
-              Gere o chaveiro para visualizar
-            </span>
-
-          </div>
-
-        </article>
-
-      </div>
-
-    </section>
-
-
-    <div
-      id="status"
-      class="status hidden"
-    >
     </div>
 
-  </main>
 
 
-  <script src="app.js"></script>
+    <!-- ========================================= -->
+    <!-- RODAPÉ                                    -->
+    <!-- ========================================= -->
+
+    <footer class="rodape">
+
+        NuRIA — Núcleo de Pesquisas em Robótica e IA
+
+    </footer>
+
+
+</main>
+
+
+
+<script
+    src="https://cdn.jsdelivr.net/npm/pathkit-wasm@1.0.0/bin/pathkit.js"
+></script>
+
+
+<script src="script.js?v=6"></script>
+
 
 </body>
 
