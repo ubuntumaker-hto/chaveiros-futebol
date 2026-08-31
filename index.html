@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>NuRIA Cuttle - Chaveiro de Futebol</title>
+
+  <link
+    rel="stylesheet"
+    href="style.css"
+  >
+</head>
+
+
+<body>
+
+  <main class="container">
+
+    <!-- ================================================= -->
+    <!-- CABEÇALHO                                         -->
+    <!-- ================================================= -->
+
+    <header>
+
+      <h1>
+        Chaveiro de Futebol
+      </h1>
+
+      <p>
+        Carregue o escudo do seu time em formato SVG.
+      </p>
+
+    </header>
+
+
+    <!-- ================================================= -->
+    <!-- CONTROLES                                         -->
+    <!-- ================================================= -->
+
+    <section class="panel">
+
+      <div class="top-controls">
+
+        <label class="upload-box">
+
+          <span>
+            Selecionar arquivo SVG
+          </span>
+
+          <input
+            type="file"
+            id="svgInput"
+            accept=".svg,image/svg+xml"
+          >
+
+        </label>
+
+
+        <div
+          id="fileName"
+          class="file-name"
+        >
+          Nenhum arquivo selecionado
+        </div>
+
+      </div>
+
+
+      <!-- Informações -->
+
+      <div
+        id="info"
+        class="info hidden"
+      >
+
+        <div class="info-item">
+
+          <span>
+            Altura do escudo
+          </span>
+
+          <strong
+            id="heightInfo"
+          >
+            --
+          </strong>
+
+        </div>
+
+
+        <div class="info-item">
+
+          <span>
+            Largura do escudo
+          </span>
+
+          <strong
+            id="widthInfo"
+          >
+            --
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <!-- Controles da base -->
+
+      <div
+        id="outlineControls"
+        class="controls hidden"
+      >
+
+        <div class="margin-control">
+
+          <label
+            for="marginInput"
+          >
+
+            Margem da base
+
+            <strong>
+              <span id="marginValue">
+                2.0
+              </span>
+              mm
+            </strong>
+
+          </label>
+
+
+          <input
+            type="range"
+            id="marginInput"
+            min="0.5"
+            max="5"
+            step="0.1"
+            value="2"
+          >
+
+        </div>
+
+
+        <button
+          id="generateBase"
+          class="primary-button"
+        >
+          Gerar base vetorial
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- PREVIEWS LADO A LADO                              -->
+    <!-- ================================================= -->
+
+    <section class="preview-section">
+
+      <div class="preview-grid">
+
+
+        <!-- ESCUDO ORIGINAL -->
+
+        <article class="preview-card">
+
+          <div class="preview-title">
+
+            <h2>
+              Escudo
+            </h2>
+
+            <span class="badge">
+              30 mm
+            </span>
+
+          </div>
+
+
+          <p class="section-description">
+            SVG original normalizado proporcionalmente.
+          </p>
+
+
+          <div
+            id="preview"
+            class="preview-box"
+          >
+
+            <span class="placeholder">
+              O escudo aparecerá aqui
+            </span>
+
+          </div>
+
+        </article>
+
+
+
+        <!-- BASE -->
+
+        <article class="preview-card">
+
+          <div class="preview-title">
+
+            <h2>
+              Base do chaveiro
+            </h2>
+
+            <span
+              id="vectorBadge"
+              class="badge badge-vector hidden"
+            >
+              Vetorial
+            </span>
+
+          </div>
+
+
+          <p class="section-description">
+            Linha vermelha representa o corte externo.
+          </p>
+
+
+          <div
+            id="basePreview"
+            class="preview-box"
+          >
+
+            <span class="placeholder">
+              Gere a base para visualizar
+            </span>
+
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- STATUS                                            -->
+    <!-- ================================================= -->
+
+    <div
+      id="status"
+      class="status hidden"
+    >
+    </div>
+
+  </main>
+
+
+  <script src="app.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,493 @@
+/* =====================================================
+   RESET
+   ===================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+
+html {
+  height: 100%;
+}
+
+
+body {
+  margin: 0;
+
+  min-height: 100%;
+
+  font-family:
+    Arial,
+    Helvetica,
+    sans-serif;
+
+  background: #f4f5f7;
+
+  color: #222;
+}
+
+
+/* =====================================================
+   CONTAINER
+   ===================================================== */
+
+.container {
+  max-width: 1180px;
+
+  margin: 28px auto;
+
+  padding: 0 20px 30px;
+}
+
+
+/* =====================================================
+   CABEÇALHO
+   ===================================================== */
+
+header {
+  margin-bottom: 22px;
+}
+
+
+header h1 {
+  margin: 0 0 7px;
+
+  font-size: 30px;
+}
+
+
+header p {
+  margin: 0;
+
+  color: #666;
+}
+
+
+/* =====================================================
+   PAINÉIS
+   ===================================================== */
+
+.panel,
+.preview-card {
+  background: white;
+
+  border-radius: 12px;
+
+  box-shadow:
+    0 2px 8px
+    rgba(0, 0, 0, 0.06);
+}
+
+
+/* =====================================================
+   PAINEL DE CONTROLE
+   ===================================================== */
+
+.panel {
+  padding: 20px 24px;
+
+  margin-bottom: 22px;
+}
+
+
+.top-controls {
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  flex-wrap: wrap;
+}
+
+
+/* =====================================================
+   UPLOAD
+   ===================================================== */
+
+.upload-box {
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 11px 18px;
+
+  background: #222;
+
+  color: white;
+
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  font-size: 15px;
+
+  transition: opacity 0.2s;
+}
+
+
+.upload-box:hover {
+  opacity: 0.85;
+}
+
+
+.upload-box input {
+  display: none;
+}
+
+
+.file-name {
+  color: #666;
+
+  font-size: 14px;
+
+  word-break: break-all;
+}
+
+
+/* =====================================================
+   INFORMAÇÕES
+   ===================================================== */
+
+.info {
+  display: flex;
+
+  gap: 32px;
+
+  margin-top: 18px;
+
+  padding-top: 18px;
+
+  border-top: 1px solid #eee;
+
+  flex-wrap: wrap;
+}
+
+
+.info-item {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 4px;
+}
+
+
+.info-item span {
+  color: #777;
+
+  font-size: 13px;
+}
+
+
+.info-item strong {
+  font-size: 16px;
+}
+
+
+/* =====================================================
+   CONTROLES DA BASE
+   ===================================================== */
+
+.controls {
+  display: flex;
+
+  align-items: flex-end;
+
+  gap: 28px;
+
+  flex-wrap: wrap;
+
+  margin-top: 18px;
+
+  padding-top: 18px;
+
+  border-top: 1px solid #eee;
+}
+
+
+.margin-control {
+  flex: 1;
+
+  min-width: 280px;
+
+  max-width: 440px;
+}
+
+
+.margin-control label {
+  display: block;
+
+  margin-bottom: 9px;
+
+  font-size: 14px;
+}
+
+
+.margin-control input {
+  width: 100%;
+}
+
+
+.primary-button {
+  padding: 11px 20px;
+
+  border: 0;
+
+  border-radius: 8px;
+
+  background: #222;
+
+  color: white;
+
+  cursor: pointer;
+
+  font-size: 15px;
+
+  transition: opacity 0.2s;
+}
+
+
+.primary-button:hover {
+  opacity: 0.85;
+}
+
+
+.primary-button:disabled {
+  opacity: 0.45;
+
+  cursor: default;
+}
+
+
+/* =====================================================
+   GRID DOS PREVIEWS
+   ===================================================== */
+
+.preview-section {
+  width: 100%;
+}
+
+
+.preview-grid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
+  gap: 22px;
+}
+
+
+/* =====================================================
+   CARD DE PREVIEW
+   ===================================================== */
+
+.preview-card {
+  padding: 20px;
+
+  min-width: 0;
+}
+
+
+.preview-title {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 10px;
+}
+
+
+.preview-title h2 {
+  margin: 0;
+
+  font-size: 20px;
+}
+
+
+.section-description {
+  margin:
+    6px
+    0
+    14px;
+
+  color: #777;
+
+  font-size: 13px;
+}
+
+
+/* =====================================================
+   BADGES
+   ===================================================== */
+
+.badge {
+  padding: 4px 9px;
+
+  border-radius: 999px;
+
+  background: #eee;
+
+  color: #555;
+
+  font-size: 12px;
+}
+
+
+.badge-vector {
+  background: #e8f5ee;
+
+  color: #176b3a;
+}
+
+
+/* =====================================================
+   ÁREA DE PREVIEW
+   ===================================================== */
+
+.preview-box {
+  width: 100%;
+
+  height: 390px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  overflow: hidden;
+
+  border:
+    1px
+    dashed
+    #bbb;
+
+  border-radius: 9px;
+
+  background:
+    repeating-conic-gradient(
+      #fafafa 0% 25%,
+      #f1f1f1 0% 50%
+    )
+    50% / 18px 18px;
+}
+
+
+.preview-box svg {
+  display: block;
+
+  max-width: 90%;
+
+  max-height: 88%;
+}
+
+
+.placeholder {
+  padding: 8px 11px;
+
+  border-radius: 6px;
+
+  background: white;
+
+  color: #999;
+
+  font-size: 14px;
+}
+
+
+/* =====================================================
+   STATUS
+   ===================================================== */
+
+.status {
+  margin-top: 16px;
+
+  padding: 11px 14px;
+
+  border-radius: 8px;
+
+  background: white;
+
+  color: #555;
+
+  font-size: 13px;
+
+  box-shadow:
+    0 2px 8px
+    rgba(0, 0, 0, 0.04);
+}
+
+
+/* =====================================================
+   AUXILIAR
+   ===================================================== */
+
+.hidden {
+  display: none !important;
+}
+
+
+/* =====================================================
+   RESPONSIVO
+   ===================================================== */
+
+@media (max-width: 800px) {
+
+  .preview-grid {
+    grid-template-columns: 1fr;
+  }
+
+
+  .preview-box {
+    height: 330px;
+  }
+
+}
+
+
+@media (max-width: 520px) {
+
+  .container {
+    margin-top: 15px;
+
+    padding:
+      0
+      12px
+      25px;
+  }
+
+
+  header h1 {
+    font-size: 25px;
+  }
+
+
+  .panel,
+  .preview-card {
+    padding: 16px;
+  }
+
+
+  .preview-box {
+    height: 290px;
+  }
+
+
+  .controls {
+    align-items: stretch;
+  }
+
+
+  .primary-button {
+    width: 100%;
+  }
+
+}
