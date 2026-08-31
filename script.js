@@ -1,19 +1,17 @@
 // =====================================================
 // Gerador de chaveiros de futebol - NuRIA
-// Versão 6
+// Versão 8
+//
+// FORMATOS:
+// - chaveiro pelo contorno
+// - card retangular
 //
 // vermelho = corte
 // azul     = gravação
 // preto    = preenchimento opcional
 //
-// Autor:
-// checkbox desmarcado por padrão;
-// campo de nome desabilitado até ativação;
-// nome 5 mm abaixo da linha inferior de corte.
-//
-// Argola padrão:
-// furo 3,0 mm + borda radial 0,75 mm
-// = 4,5 mm de diâmetro externo.
+// CARD:
+// - argola opcional
 // =====================================================
 
 
@@ -26,82 +24,123 @@ const inputArquivo =
         "arquivoSvg"
     );
 
-
 const nomeArquivo =
     document.getElementById(
         "nomeArquivo"
     );
-
 
 const previewArquivo =
     document.getElementById(
         "previewArquivo"
     );
 
-
 const inputTamanho =
     document.getElementById(
         "tamanhoEscudo"
     );
-
 
 const valorTamanho =
     document.getElementById(
         "valorTamanhoEscudo"
     );
 
-
 const inputBorda =
     document.getElementById(
         "borda"
     );
-
 
 const valorBorda =
     document.getElementById(
         "valorBorda"
     );
 
-
 const inputFuro =
     document.getElementById(
         "furo"
     );
-
 
 const inputEspessuraArgola =
     document.getElementById(
         "espessuraArgola"
     );
 
-
 const inputPosicaoArgola =
     document.getElementById(
         "posicaoArgola"
     );
-
 
 const valorPosicaoArgola =
     document.getElementById(
         "valorPosicaoArgola"
     );
 
-
 const inputPreenchimento =
     document.getElementById(
         "preenchimentoPreto"
     );
-
 
 const inputIdentificarAutor =
     document.getElementById(
         "identificarAutor"
     );
 
-
 const inputNomeAutor =
     document.getElementById(
         "nomeAutor"
+    );
+
+
+const formatoChaveiro =
+    document.getElementById(
+        "formatoChaveiro"
+    );
+
+const formatoCard =
+    document.getElementById(
+        "formatoCard"
+    );
+
+
+const controlesChaveiro =
+    document.getElementById(
+        "controlesChaveiro"
+    );
+
+const controlesCard =
+    document.getElementById(
+        "controlesCard"
+    );
+
+
+const inputCardLargura =
+    document.getElementById(
+        "cardLargura"
+    );
+
+const inputCardAltura =
+    document.getElementById(
+        "cardAltura"
+    );
+
+const inputCardRaio =
+    document.getElementById(
+        "cardRaio"
+    );
+
+const inputCardMargem =
+    document.getElementById(
+        "cardMargem"
+    );
+
+
+/*
+ * NOVO
+ * Argola opcional no modo Card
+ */
+
+const inputCardArgola =
+    document.getElementById(
+        "cardArgola"
     );
 
 
@@ -110,60 +149,50 @@ const botaoGerar =
         "gerarChaveiro"
     );
 
-
 const botaoBaixar =
     document.getElementById(
         "baixar"
     );
-
 
 const mensagem =
     document.getElementById(
         "mensagem"
     );
 
-
 const statusPathKit =
     document.getElementById(
         "statusPathKit"
     );
-
 
 const dimensoesFinais =
     document.getElementById(
         "dimensoesFinais"
     );
 
-
 const mesaMedicao =
     document.getElementById(
         "mesaMedicao"
     );
-
 
 const reguaHorizontal =
     document.getElementById(
         "reguaHorizontal"
     );
 
-
 const reguaVertical =
     document.getElementById(
         "reguaVertical"
     );
-
 
 const areaMedicao =
     document.getElementById(
         "areaMedicao"
     );
 
-
 const pecaPreview =
     document.getElementById(
         "pecaPreview"
     );
-
 
 const medidasPreview =
     document.getElementById(
@@ -264,7 +293,7 @@ let geracaoAtual =
 
 
 // =====================================================
-// UTILITÁRIOS
+// HELPERS
 // =====================================================
 
 function proximoFrame() {
@@ -318,6 +347,35 @@ function atualizarStatusMotor(
 }
 
 
+function formatoAtual() {
+
+    return formatoCard.checked
+        ? "card"
+        : "chaveiro";
+}
+
+
+function cardTemArgola() {
+
+    if (
+        formatoAtual() !==
+        "card"
+    ) {
+
+        return true;
+    }
+
+
+    if (!inputCardArgola) {
+
+        return true;
+    }
+
+
+    return inputCardArgola.checked;
+}
+
+
 // =====================================================
 // XML
 // =====================================================
@@ -364,15 +422,6 @@ function escaparXml(
 function obterNomeAutor() {
 
     if (
-        !inputIdentificarAutor ||
-        !inputNomeAutor
-    ) {
-
-        return "";
-    }
-
-
-    if (
         !inputIdentificarAutor.checked
     ) {
 
@@ -391,10 +440,6 @@ function obterNomeAutor() {
 }
 
 
-// =====================================================
-// MEDIÇÃO DO TEXTO
-// =====================================================
-
 const canvasMedicaoTexto =
     document.createElement(
         "canvas"
@@ -412,23 +457,14 @@ function calcularFonteAutor(
     larguraDisponivelMm
 ) {
 
-    if (
-        !texto ||
-        larguraDisponivelMm <= 0
-    ) {
+    if (!texto) {
 
         return TAMANHO_AUTOR_MM;
     }
 
 
-    const fontePx =
-        8 *
-        96 /
-        72;
-
-
     contextoMedicaoTexto.font =
-        `${fontePx}px Arial, Helvetica, sans-serif`;
+        "10.67px Arial";
 
 
     const larguraPx =
@@ -454,24 +490,16 @@ function calcularFonteAutor(
     }
 
 
-    const escala =
-        larguraDisponivelMm /
-        larguraMm;
-
-
     return Math.max(
 
         TAMANHO_MIN_AUTOR_MM,
 
         TAMANHO_AUTOR_MM *
-        escala
+        larguraDisponivelMm /
+        larguraMm
     );
 }
 
-
-// =====================================================
-// DADOS DO AUTOR
-// =====================================================
 
 function dadosAutor(
     bounds
@@ -487,51 +515,37 @@ function dadosAutor(
     }
 
 
-    const larguraDisponivel =
-        Math.max(
-
-            1,
-
-            bounds.width -
-            MARGEM_AUTOR_LATERAL_MM *
-            2
-        );
-
-
     const tamanhoFonte =
         calcularFonteAutor(
+
             nome,
-            larguraDisponivel
+
+            Math.max(
+                1,
+                bounds.width -
+                MARGEM_AUTOR_LATERAL_MM *
+                2
+            )
         );
-
-
-    const x =
-        bounds.minX +
-        bounds.width /
-        2;
-
-
-    const y =
-        bounds.maxY +
-        DISTANCIA_AUTOR_CORTE_MM;
 
 
     return {
 
         nome,
 
-        x,
+        x:
+            bounds.minX +
+            bounds.width /
+            2,
 
-        y,
+        y:
+            bounds.maxY +
+            DISTANCIA_AUTOR_CORTE_MM,
 
         tamanhoFonte
     };
 }
 
-
-// =====================================================
-// MARKUP DO AUTOR
-// =====================================================
 
 function markupAutor(
     bounds
@@ -549,12 +563,6 @@ function markupAutor(
     }
 
 
-    const nomeSeguro =
-        escaparXml(
-            dados.nome
-        );
-
-
     return `
         <text
             id="autor"
@@ -564,33 +572,27 @@ function markupAutor(
             stroke="none"
             font-family="Arial, Helvetica, sans-serif"
             font-size="${dados.tamanhoFonte}"
-            font-weight="normal"
             text-anchor="middle"
             dominant-baseline="hanging"
-        >${nomeSeguro}</text>
+        >${escaparXml(dados.nome)}</text>
     `;
 }
 
 
-// =====================================================
-// BOUNDS VISUAIS
-// =====================================================
-
 function boundsVisual(
-    boundsCorte
+    bounds
 ) {
 
     const autor =
         dadosAutor(
-            boundsCorte
+            bounds
         );
 
 
     if (!autor) {
 
         return {
-
-            ...boundsCorte
+            ...bounds
         };
     }
 
@@ -604,28 +606,28 @@ function boundsVisual(
     return {
 
         minX:
-            boundsCorte.minX,
+            bounds.minX,
 
         minY:
-            boundsCorte.minY,
+            bounds.minY,
 
         maxX:
-            boundsCorte.maxX,
+            bounds.maxX,
 
         maxY,
 
         width:
-            boundsCorte.width,
+            bounds.width,
 
         height:
             maxY -
-            boundsCorte.minY
+            bounds.minY
     };
 }
 
 
 // =====================================================
-// COR
+// CORES
 // =====================================================
 
 function corNormalizada(
@@ -633,14 +635,10 @@ function corNormalizada(
 ) {
 
     return (
-        valor ||
-        ""
+        valor || ""
     )
-
         .trim()
-
         .toLowerCase()
-
         .replace(
             /\s+/g,
             ""
@@ -659,15 +657,10 @@ function corNenhuma(
 
 
     return (
-
         !v ||
-
         v === "none" ||
-
         v === "transparent" ||
-
-        v ===
-        "rgba(0,0,0,0)"
+        v === "rgba(0,0,0,0)"
     );
 }
 
@@ -683,18 +676,11 @@ function corBranca(
 
 
     return (
-
         v === "#fff" ||
-
         v === "#ffffff" ||
-
         v === "white" ||
-
-        v ===
-        "rgb(255,255,255)" ||
-
-        v ===
-        "rgba(255,255,255,1)"
+        v === "rgb(255,255,255)" ||
+        v === "rgba(255,255,255,1)"
     );
 }
 
@@ -723,58 +709,28 @@ async function inicializarPathKit() {
 
 
     pathKitPromise =
-        (
-            async () => {
+        PathKitInit({
 
-                if (
-                    typeof PathKitInit !==
-                    "function"
-                ) {
-
-                    throw new Error(
-                        "A biblioteca PathKit não foi carregada."
-                    );
-                }
-
-
-                const kit =
-                    await PathKitInit({
-
-                        locateFile:
-                            file =>
-                                PATHKIT_CDN +
-                                file
-                    });
-
-
-                if (!kit) {
-
-                    throw new Error(
-                        "O PathKit não pôde ser inicializado."
-                    );
-                }
-
-
-                PathKit =
-                    kit;
-
-
-                atualizarStatusMotor(
-
-                    "Motor vetorial pronto",
-
-                    "ok"
-                );
-
-
-                return PathKit;
-            }
-        )();
+            locateFile:
+                file =>
+                    PATHKIT_CDN +
+                    file
+        });
 
 
     try {
 
-        return await pathKitPromise;
+        PathKit =
+            await pathKitPromise;
+
+
+        atualizarStatusMotor(
+            "Motor vetorial pronto",
+            "ok"
+        );
+
+
+        return PathKit;
     }
 
     catch (
@@ -786,9 +742,7 @@ async function inicializarPathKit() {
 
 
         atualizarStatusMotor(
-
-            "Falha ao carregar o motor vetorial",
-
+            "Falha no motor vetorial",
             "erro"
         );
 
@@ -799,7 +753,7 @@ async function inicializarPathKit() {
 
 
 // =====================================================
-// SVG PRIMITIVE -> PATHKIT
+// SVG -> PATHKIT
 // =====================================================
 
 function numeroAtributo(
@@ -852,7 +806,7 @@ function pontosSvg(
             );
 
 
-    const resultado =
+    const pontos =
         [];
 
 
@@ -862,7 +816,7 @@ function pontosSvg(
         i += 2
     ) {
 
-        resultado.push({
+        pontos.push({
 
             x:
                 numeros[i],
@@ -873,7 +827,7 @@ function pontosSvg(
     }
 
 
-    return resultado;
+    return pontos;
 }
 
 
@@ -889,7 +843,7 @@ function criarPathPorD(
 
     return PathKit.FromSVGString(
         d
-    ) || null;
+    );
 }
 
 
@@ -924,13 +878,11 @@ function criarPathElemento(
                 "cx"
             );
 
-
         const cy =
             numeroAtributo(
                 elemento,
                 "cy"
             );
-
 
         const r =
             numeroAtributo(
@@ -941,9 +893,9 @@ function criarPathElemento(
 
         return criarPathPorD(
             `
-            M ${cx - r} ${cy}
-            A ${r} ${r} 0 1 0 ${cx + r} ${cy}
-            A ${r} ${r} 0 1 0 ${cx - r} ${cy}
+            M ${cx-r} ${cy}
+            A ${r} ${r} 0 1 0 ${cx+r} ${cy}
+            A ${r} ${r} 0 1 0 ${cx-r} ${cy}
             Z
             `
         );
@@ -960,20 +912,17 @@ function criarPathElemento(
                 "cx"
             );
 
-
         const cy =
             numeroAtributo(
                 elemento,
                 "cy"
             );
 
-
         const rx =
             numeroAtributo(
                 elemento,
                 "rx"
             );
-
 
         const ry =
             numeroAtributo(
@@ -984,9 +933,9 @@ function criarPathElemento(
 
         return criarPathPorD(
             `
-            M ${cx - rx} ${cy}
-            A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy}
-            A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy}
+            M ${cx-rx} ${cy}
+            A ${rx} ${ry} 0 1 0 ${cx+rx} ${cy}
+            A ${rx} ${ry} 0 1 0 ${cx-rx} ${cy}
             Z
             `
         );
@@ -1003,20 +952,17 @@ function criarPathElemento(
                 "x"
             );
 
-
         const y =
             numeroAtributo(
                 elemento,
                 "y"
             );
 
-
         const w =
             numeroAtributo(
                 elemento,
                 "width"
             );
-
 
         const h =
             numeroAtributo(
@@ -1028,9 +974,9 @@ function criarPathElemento(
         return criarPathPorD(
             `
             M ${x} ${y}
-            L ${x + w} ${y}
-            L ${x + w} ${y + h}
-            L ${x} ${y + h}
+            L ${x+w} ${y}
+            L ${x+w} ${y+h}
+            L ${x} ${y+h}
             Z
             `
         );
@@ -1041,38 +987,31 @@ function criarPathElemento(
         tag === "line"
     ) {
 
-        const x1 =
-            numeroAtributo(
-                elemento,
-                "x1"
-            );
-
-
-        const y1 =
-            numeroAtributo(
-                elemento,
-                "y1"
-            );
-
-
-        const x2 =
-            numeroAtributo(
-                elemento,
-                "x2"
-            );
-
-
-        const y2 =
-            numeroAtributo(
-                elemento,
-                "y2"
-            );
-
-
         return criarPathPorD(
             `
-            M ${x1} ${y1}
-            L ${x2} ${y2}
+            M ${
+                numeroAtributo(
+                    elemento,
+                    "x1"
+                )
+            } ${
+                numeroAtributo(
+                    elemento,
+                    "y1"
+                )
+            }
+
+            L ${
+                numeroAtributo(
+                    elemento,
+                    "x2"
+                )
+            } ${
+                numeroAtributo(
+                    elemento,
+                    "y2"
+                )
+            }
             `
         );
     }
@@ -1091,9 +1030,7 @@ function criarPathElemento(
             );
 
 
-        if (
-            !pontos.length
-        ) {
+        if (!pontos.length) {
 
             return null;
         }
@@ -1118,8 +1055,7 @@ function criarPathElemento(
             tag === "polygon"
         ) {
 
-            d +=
-                " Z";
+            d += " Z";
         }
 
 
@@ -1134,7 +1070,7 @@ function criarPathElemento(
 
 
 // =====================================================
-// MATRIZ RELATIVA
+// MATRIZES
 // =====================================================
 
 function matrizRelativa(
@@ -1144,42 +1080,24 @@ function matrizRelativa(
 
     try {
 
-        const rootCTM =
-            root.getCTM();
-
-
-        const elementCTM =
-            elemento.getCTM();
-
-
-        if (
-            !rootCTM ||
-            !elementCTM
-        ) {
-
-            throw new Error();
-        }
-
-
-        const relativa =
-            rootCTM
-
+        const a =
+            root
+                .getCTM()
                 .inverse()
-
                 .multiply(
-                    elementCTM
+                    elemento.getCTM()
                 );
 
 
         return [
 
-            relativa.a,
-            relativa.c,
-            relativa.e,
+            a.a,
+            a.c,
+            a.e,
 
-            relativa.b,
-            relativa.d,
-            relativa.f,
+            a.b,
+            a.d,
+            a.f,
 
             0,
             0,
@@ -1191,24 +1109,24 @@ function matrizRelativa(
 
         return [
 
-            1, 0, 0,
+            1,0,0,
 
-            0, 1, 0,
+            0,1,0,
 
-            0, 0, 1
+            0,0,1
         ];
     }
 }
 
 
 // =====================================================
-// OPERAÇÕES PATHKIT
+// BOOLEANAS
 // =====================================================
 
 function opNovo(
     a,
     b,
-    operacao
+    op
 ) {
 
     if (
@@ -1220,13 +1138,11 @@ function opNovo(
             PathKit.MakeFromOp(
                 a,
                 b,
-                operacao
+                op
             );
 
 
-        if (
-            resultado
-        ) {
+        if (resultado) {
 
             return resultado;
         }
@@ -1237,24 +1153,10 @@ function opNovo(
         a.copy();
 
 
-    const ok =
-        resultado.op(
-            b,
-            operacao
-        );
-
-
-    if (
-        ok === false
-    ) {
-
-        resultado.delete();
-
-
-        throw new Error(
-            "Falha numa operação geométrica."
-        );
-    }
+    resultado.op(
+        b,
+        op
+    );
 
 
     return resultado;
@@ -1320,7 +1222,7 @@ function subtrairDoAcumulador(
 
 
 // =====================================================
-// SVG -> PATHKIT
+// LEITURA DO SVG
 // =====================================================
 
 function svgParaGeometriasPathKit(
@@ -1336,29 +1238,11 @@ function svgParaGeometriasPathKit(
     suporte.style.position =
         "fixed";
 
-
     suporte.style.left =
         "-100000px";
 
-
-    suporte.style.top =
-        "0";
-
-
-    suporte.style.width =
-        "1000px";
-
-
-    suporte.style.height =
-        "1000px";
-
-
     suporte.style.opacity =
         "0";
-
-
-    suporte.style.pointerEvents =
-        "none";
 
 
     suporte.innerHTML =
@@ -1387,35 +1271,32 @@ function svgParaGeometriasPathKit(
     }
 
 
-    const viewBoxRaw =
-        root.getAttribute(
-            "viewBox"
-        );
+    const viewBox =
+        root
+            .getAttribute(
+                "viewBox"
+            )
+            ?.trim()
+            .split(
+                /[\s,]+/
+            )
+            .map(
+                Number
+            );
 
 
-    if (!viewBoxRaw) {
+    if (
+        !viewBox ||
+        viewBox.length !== 4
+    ) {
 
         suporte.remove();
 
 
         throw new Error(
-            "O SVG não possui viewBox."
+            "SVG sem viewBox."
         );
     }
-
-
-    const viewBox =
-        viewBoxRaw
-
-            .trim()
-
-            .split(
-                /[\s,]+/
-            )
-
-            .map(
-                Number
-            );
 
 
     root.setAttribute(
@@ -1436,7 +1317,7 @@ function svgParaGeometriasPathKit(
     const elementos =
         Array.from(
             root.querySelectorAll(
-                "path, circle, ellipse, rect, line, polygon, polyline"
+                "path,circle,ellipse,rect,line,polygon,polyline"
             )
         );
 
@@ -1444,16 +1325,14 @@ function svgParaGeometriasPathKit(
     let completo =
         null;
 
-
     let preenchimentos =
         null;
-
 
     let tracos =
         null;
 
 
-    function aplicarMascaraBranca(
+    function mascaraBranca(
         geometria
     ) {
 
@@ -1512,15 +1391,6 @@ function svgParaGeometriasPathKit(
                 );
 
 
-            if (
-                !temFill &&
-                !temStroke
-            ) {
-
-                continue;
-            }
-
-
             const base =
                 criarPathElemento(
                     elemento
@@ -1540,136 +1410,124 @@ function svgParaGeometriasPathKit(
                 );
 
 
-            try {
+            if (temFill) {
+
+                const p =
+                    base.copy();
+
+
+                p.transform(
+                    matriz
+                );
+
 
                 if (
-                    temFill
+                    corBranca(
+                        fill
+                    )
                 ) {
 
-                    const preenchido =
+                    mascaraBranca(
+                        p
+                    );
+                }
+
+                else {
+
+                    preenchimentos =
+                        unirNoAcumulador(
+                            preenchimentos,
+                            p
+                        );
+
+
+                    completo =
+                        unirNoAcumulador(
+                            completo,
+                            p
+                        );
+                }
+
+
+                p.delete();
+            }
+
+
+            if (temStroke) {
+
+                const largura =
+                    parseFloat(
+                        estilo.strokeWidth
+                    );
+
+
+                if (
+                    Number.isFinite(
+                        largura
+                    ) &&
+                    largura > 0
+                ) {
+
+                    const p =
                         base.copy();
 
 
-                    preenchido.transform(
+                    p.stroke({
+
+                        width:
+                            largura,
+
+                        join:
+                            PathKit
+                                .StrokeJoin
+                                .ROUND,
+
+                        cap:
+                            PathKit
+                                .StrokeCap
+                                .ROUND
+                    });
+
+
+                    p.transform(
                         matriz
                     );
 
 
                     if (
                         corBranca(
-                            fill
+                            stroke
                         )
                     ) {
 
-                        aplicarMascaraBranca(
-                            preenchido
+                        mascaraBranca(
+                            p
                         );
                     }
 
                     else {
 
-                        preenchimentos =
+                        tracos =
                             unirNoAcumulador(
-                                preenchimentos,
-                                preenchido
+                                tracos,
+                                p
                             );
 
 
                         completo =
                             unirNoAcumulador(
                                 completo,
-                                preenchido
+                                p
                             );
                     }
 
 
-                    preenchido.delete();
-                }
-
-
-                if (
-                    temStroke
-                ) {
-
-                    const largura =
-                        parseFloat(
-                            estilo.strokeWidth
-                        );
-
-
-                    if (
-                        Number.isFinite(
-                            largura
-                        ) &&
-                        largura > 0
-                    ) {
-
-                        const contorno =
-                            base.copy();
-
-
-                        contorno.stroke({
-
-                            width:
-                                largura,
-
-                            join:
-                                PathKit
-                                    .StrokeJoin
-                                    .ROUND,
-
-                            cap:
-                                PathKit
-                                    .StrokeCap
-                                    .ROUND,
-
-                            res_scale:
-                                2
-                        });
-
-
-                        contorno.transform(
-                            matriz
-                        );
-
-
-                        if (
-                            corBranca(
-                                stroke
-                            )
-                        ) {
-
-                            aplicarMascaraBranca(
-                                contorno
-                            );
-                        }
-
-                        else {
-
-                            tracos =
-                                unirNoAcumulador(
-                                    tracos,
-                                    contorno
-                                );
-
-
-                            completo =
-                                unirNoAcumulador(
-                                    completo,
-                                    contorno
-                                );
-                        }
-
-
-                        contorno.delete();
-                    }
+                    p.delete();
                 }
             }
 
-            finally {
 
-                base.delete();
-            }
+            base.delete();
         }
 
 
@@ -1684,17 +1542,13 @@ function svgParaGeometriasPathKit(
         completo.simplify();
 
 
-        if (
-            preenchimentos
-        ) {
+        if (preenchimentos) {
 
             preenchimentos.simplify();
         }
 
 
-        if (
-            tracos
-        ) {
+        if (tracos) {
 
             tracos.simplify();
         }
@@ -1718,116 +1572,142 @@ function svgParaGeometriasPathKit(
 
 
 // =====================================================
-// PREPARAR DADOS
+// DADOS BASE
 // =====================================================
 
 function prepararDadosSvg(
     svgText
 ) {
 
-    const geometrias =
+    const geo =
         svgParaGeometriasPathKit(
             svgText
         );
 
 
-    try {
+    const resultado = {
 
-        return {
+        dCompleto:
+            geo.completo
+                .toSVGString(),
 
-            dCompleto:
-                geometrias
-                    .completo
-                    .toSVGString(),
+        dPreenchimentos:
+            geo.preenchimentos
+                ? geo.preenchimentos
+                    .toSVGString()
+                : "",
 
-            dPreenchimentos:
-                geometrias
-                    .preenchimentos
+        dTracos:
+            geo.tracos
+                ? geo.tracos
+                    .toSVGString()
+                : ""
+    };
 
-                    ? geometrias
-                        .preenchimentos
-                        .toSVGString()
 
-                    : "",
+    geo.completo.delete();
 
-            dTracos:
-                geometrias
-                    .tracos
 
-                    ? geometrias
-                        .tracos
-                        .toSVGString()
+    if (geo.preenchimentos) {
 
-                    : ""
-        };
+        geo.preenchimentos.delete();
     }
 
-    finally {
 
-        geometrias
-            .completo
-            .delete();
+    if (geo.tracos) {
 
-
-        if (
-            geometrias.preenchimentos
-        ) {
-
-            geometrias
-                .preenchimentos
-                .delete();
-        }
-
-
-        if (
-            geometrias.tracos
-        ) {
-
-            geometrias
-                .tracos
-                .delete();
-        }
+        geo.tracos.delete();
     }
+
+
+    return resultado;
 }
 
 
 // =====================================================
-// ESCALA
+// TRANSFORMAÇÃO DE PATHS
 // =====================================================
 
-function criarEscudoEscalado(
+function pathsOriginais(
+    dados
+) {
+
+    return {
+
+        completo:
+            PathKit.FromSVGString(
+                dados.dCompleto
+            ),
+
+        preenchimentos:
+            dados.dPreenchimentos
+
+                ? PathKit.FromSVGString(
+                    dados.dPreenchimentos
+                )
+
+                : null,
+
+        tracos:
+            dados.dTracos
+
+                ? PathKit.FromSVGString(
+                    dados.dTracos
+                )
+
+                : null
+    };
+}
+
+
+function transformarConjunto(
+    conjunto,
+    matriz
+) {
+
+    conjunto.completo.transform(
+        matriz
+    );
+
+
+    if (conjunto.preenchimentos) {
+
+        conjunto.preenchimentos.transform(
+            matriz
+        );
+    }
+
+
+    if (conjunto.tracos) {
+
+        conjunto.tracos.transform(
+            matriz
+        );
+    }
+
+
+    return conjunto;
+}
+
+
+// =====================================================
+// ESCUDO PARA CHAVEIRO
+// =====================================================
+
+function criarEscudoChaveiro(
     dados,
     alturaMm
 ) {
 
-    const completo =
-        PathKit.FromSVGString(
-            dados.dCompleto
+    const conjunto =
+        pathsOriginais(
+            dados
         );
 
 
-    const preenchimentos =
-        dados.dPreenchimentos
-
-            ? PathKit.FromSVGString(
-                dados.dPreenchimentos
-            )
-
-            : null;
-
-
-    const tracos =
-        dados.dTracos
-
-            ? PathKit.FromSVGString(
-                dados.dTracos
-            )
-
-            : null;
-
-
     const b =
-        completo.computeTightBounds();
+        conjunto.completo
+            .computeTightBounds();
 
 
     const altura =
@@ -1856,55 +1736,122 @@ function criarEscudoEscalado(
         2;
 
 
-    const matriz = [
+    return transformarConjunto(
 
-        escala,
-        0,
-        -cx * escala,
+        conjunto,
 
-        0,
-        escala,
-        -cy * escala,
+        [
 
-        0,
-        0,
-        1
-    ];
+            escala,
+            0,
+            -cx * escala,
 
+            0,
+            escala,
+            -cy * escala,
 
-    completo.transform(
-        matriz
+            0,
+            0,
+            1
+        ]
     );
+}
 
 
-    if (
-        preenchimentos
-    ) {
+// =====================================================
+// ESCUDO PARA CARD
+// =====================================================
 
-        preenchimentos.transform(
-            matriz
+function criarEscudoCard(
+    dados,
+    larguraCard,
+    alturaCard,
+    margem
+) {
+
+    const conjunto =
+        pathsOriginais(
+            dados
         );
-    }
 
 
-    if (
-        tracos
-    ) {
+    const b =
+        conjunto.completo
+            .computeTightBounds();
 
-        tracos.transform(
-            matriz
+
+    const larguraOriginal =
+        b.fRight -
+        b.fLeft;
+
+
+    const alturaOriginal =
+        b.fBottom -
+        b.fTop;
+
+
+    const larguraDisponivel =
+        Math.max(
+            1,
+            larguraCard -
+            margem * 2
         );
-    }
 
 
-    return {
+    const alturaDisponivel =
+        Math.max(
+            1,
+            alturaCard -
+            margem * 2
+        );
 
-        completo,
 
-        preenchimentos,
+    const escala =
+        Math.min(
 
-        tracos
-    };
+            larguraDisponivel /
+            larguraOriginal,
+
+            alturaDisponivel /
+            alturaOriginal
+        );
+
+
+    const cx =
+        (
+            b.fLeft +
+            b.fRight
+        ) /
+        2;
+
+
+    const cy =
+        (
+            b.fTop +
+            b.fBottom
+        ) /
+        2;
+
+
+    return transformarConjunto(
+
+        conjunto,
+
+        [
+
+            escala,
+            0,
+            -cx * escala,
+
+            0,
+            escala,
+            -cy * escala,
+
+            0,
+            0,
+            1
+        ]
+    );
 }
 
 
@@ -1917,11 +1864,11 @@ function expandirPath(
     distancia
 ) {
 
-    const expandido =
+    const stroke =
         original.copy();
 
 
-    expandido.stroke({
+    stroke.stroke({
 
         width:
             distancia *
@@ -1942,24 +1889,24 @@ function expandirPath(
     });
 
 
-    const unido =
+    const resultado =
         opNovo(
 
-            expandido,
-
             original,
+
+            stroke,
 
             PathKit.PathOp.UNION
         );
 
 
-    expandido.delete();
+    stroke.delete();
 
 
-    unido.simplify();
+    resultado.simplify();
 
 
-    return unido;
+    return resultado;
 }
 
 
@@ -1971,7 +1918,7 @@ function separarContornos(
     cmds
 ) {
 
-    const contornos =
+    const resultado =
         [];
 
 
@@ -1990,7 +1937,7 @@ function separarContornos(
             atual.length
         ) {
 
-            contornos.push(
+            resultado.push(
                 atual
             );
 
@@ -2010,7 +1957,7 @@ function separarContornos(
             PathKit.CLOSE_VERB
         ) {
 
-            contornos.push(
+            resultado.push(
                 atual
             );
 
@@ -2025,13 +1972,13 @@ function separarContornos(
         atual.length
     ) {
 
-        contornos.push(
+        resultado.push(
             atual
         );
     }
 
 
-    return contornos;
+    return resultado;
 }
 
 
@@ -2050,23 +1997,23 @@ function removerHoles(
 
 
     for (
-        const cmds
+        const comandos
         of contornos
     ) {
 
-        const contorno =
+        const p =
             PathKit.FromCmds(
-                cmds
+                comandos
             );
 
 
-        if (!contorno) {
+        if (!p) {
 
             continue;
         }
 
 
-        contorno.setFillType(
+        p.setFillType(
             PathKit.FillType.WINDING
         );
 
@@ -2074,11 +2021,11 @@ function removerHoles(
         acumulado =
             unirNoAcumulador(
                 acumulado,
-                contorno
+                p
             );
 
 
-        contorno.delete();
+        p.delete();
     }
 
 
@@ -2099,15 +2046,107 @@ function criarCirculo(
 
     return PathKit.FromSVGString(
         `
-        M ${cx - raio} ${cy}
+        M ${cx-raio} ${cy}
 
         A ${raio} ${raio}
         0 1 0
-        ${cx + raio} ${cy}
+        ${cx+raio} ${cy}
 
         A ${raio} ${raio}
         0 1 0
-        ${cx - raio} ${cy}
+        ${cx-raio} ${cy}
+
+        Z
+        `
+    );
+}
+
+
+// =====================================================
+// CARD ARREDONDADO
+// =====================================================
+
+function criarCard(
+    largura,
+    altura,
+    raio
+) {
+
+    const x =
+        -largura /
+        2;
+
+
+    const y =
+        -altura /
+        2;
+
+
+    const r =
+        Math.max(
+
+            0,
+
+            Math.min(
+
+                raio,
+
+                largura /
+                2,
+
+                altura /
+                2
+            )
+        );
+
+
+    if (
+        r === 0
+    ) {
+
+        return PathKit.FromSVGString(
+            `
+            M ${x} ${y}
+
+            L ${x+largura} ${y}
+
+            L ${x+largura} ${y+altura}
+
+            L ${x} ${y+altura}
+
+            Z
+            `
+        );
+    }
+
+
+    return PathKit.FromSVGString(
+        `
+        M ${x+r} ${y}
+
+        L ${x+largura-r} ${y}
+
+        A ${r} ${r}
+        0 0 1
+        ${x+largura} ${y+r}
+
+        L ${x+largura} ${y+altura-r}
+
+        A ${r} ${r}
+        0 0 1
+        ${x+largura-r} ${y+altura}
+
+        L ${x+r} ${y+altura}
+
+        A ${r} ${r}
+        0 0 1
+        ${x} ${y+altura-r}
+
+        L ${x} ${y+r}
+
+        A ${r} ${r}
+        0 0 1
+        ${x+r} ${y}
 
         Z
         `
@@ -2134,7 +2173,7 @@ function encontrarTopoNoX(
     x
 ) {
 
-    const bounds =
+    const b =
         path.computeTightBounds();
 
 
@@ -2143,13 +2182,15 @@ function encontrarTopoNoX(
 
 
     const inicio =
-        bounds.fTop -
-        bounds.fBottom +
-        bounds.fTop;
+        b.fTop -
+        (
+            b.fBottom -
+            b.fTop
+        );
 
 
     const fim =
-        bounds.fBottom;
+        b.fBottom;
 
 
     for (
@@ -2183,7 +2224,7 @@ function encontrarTopoNoX(
     }
 
 
-    return bounds.fTop;
+    return b.fTop;
 }
 
 
@@ -2192,22 +2233,22 @@ function encontrarTopoSuave(
     percentual
 ) {
 
-    const bounds =
+    const b =
         path.computeTightBounds();
 
 
     const largura =
-        bounds.fRight -
-        bounds.fLeft;
+        b.fRight -
+        b.fLeft;
 
 
     const x =
-        bounds.fLeft +
+        b.fLeft +
         largura *
         percentual;
 
 
-    let soma =
+    let total =
         0;
 
 
@@ -2221,25 +2262,23 @@ function encontrarTopoSuave(
         i++
     ) {
 
-        const dx =
+        const peso =
+            1 -
+            Math.abs(i) /
+            5;
+
+
+        const xx =
+            x +
             i *
             largura *
             0.006;
 
 
-        const peso =
-            1 -
-            Math.abs(
-                i
-            ) /
-            5;
-
-
-        soma +=
+        total +=
             encontrarTopoNoX(
                 path,
-                x +
-                dx
+                xx
             ) *
             peso;
 
@@ -2254,7 +2293,7 @@ function encontrarTopoSuave(
         x,
 
         y:
-            soma /
+            total /
             pesoTotal
     };
 }
@@ -2291,10 +2330,6 @@ function adicionarArgola(
         );
 
 
-    const cx =
-        ponto.x;
-
-
     const cy =
         ponto.y -
         raioExterno +
@@ -2303,7 +2338,7 @@ function adicionarArgola(
 
     const externo =
         criarCirculo(
-            cx,
+            ponto.x,
             cy,
             raioExterno
         );
@@ -2325,7 +2360,7 @@ function adicionarArgola(
 
     const interno =
         criarCirculo(
-            cx,
+            ponto.x,
             cy,
             raioInterno
         );
@@ -2398,23 +2433,24 @@ function boundsPath(
 function markupGravacao(
     dPreenchimentos,
     dTracos,
-    usarPreto
+    preto
 ) {
 
     const partes =
         [];
 
 
-    if (
-        dTracos
-    ) {
+    if (dTracos) {
 
         partes.push(
             `
             <path
                 d="${dTracos}"
+
                 fill="#0000FF"
+
                 stroke="none"
+
                 fill-rule="evenodd"
             />
             `
@@ -2422,9 +2458,7 @@ function markupGravacao(
     }
 
 
-    if (
-        dPreenchimentos
-    ) {
+    if (dPreenchimentos) {
 
         partes.push(
             `
@@ -2432,7 +2466,7 @@ function markupGravacao(
                 d="${dPreenchimentos}"
 
                 fill="${
-                    usarPreto
+                    preto
                         ? "#000000"
                         : "none"
                 }"
@@ -2441,9 +2475,9 @@ function markupGravacao(
 
                 stroke-width="${ESPESSURA_GRAVACAO_MM}"
 
-                stroke-linecap="round"
-
                 stroke-linejoin="round"
+
+                stroke-linecap="round"
 
                 fill-rule="evenodd"
             />
@@ -2463,7 +2497,7 @@ function markupGravacao(
 // =====================================================
 
 function gerarReguaHorizontal(
-    larguraMm
+    largura
 ) {
 
     reguaHorizontal.innerHTML =
@@ -2472,14 +2506,14 @@ function gerarReguaHorizontal(
 
     reguaHorizontal.style.width =
         `${
-            larguraMm *
+            largura *
             PX_POR_MM
         }px`;
 
 
     for (
         let mm = 0;
-        mm <= larguraMm;
+        mm <= largura;
         mm++
     ) {
 
@@ -2494,9 +2528,7 @@ function gerarReguaHorizontal(
 
 
         if (
-            mm %
-            10 ===
-            0
+            mm % 10 === 0
         ) {
 
             marca.classList.add(
@@ -2524,9 +2556,7 @@ function gerarReguaHorizontal(
         }
 
         else if (
-            mm %
-            5 ===
-            0
+            mm % 5 === 0
         ) {
 
             marca.classList.add(
@@ -2550,7 +2580,7 @@ function gerarReguaHorizontal(
 
 
 function gerarReguaVertical(
-    alturaMm
+    altura
 ) {
 
     reguaVertical.innerHTML =
@@ -2559,14 +2589,14 @@ function gerarReguaVertical(
 
     reguaVertical.style.height =
         `${
-            alturaMm *
+            altura *
             PX_POR_MM
         }px`;
 
 
     for (
         let mm = 0;
-        mm <= alturaMm;
+        mm <= altura;
         mm++
     ) {
 
@@ -2581,9 +2611,7 @@ function gerarReguaVertical(
 
 
         if (
-            mm %
-            10 ===
-            0
+            mm % 10 === 0
         ) {
 
             marca.classList.add(
@@ -2611,9 +2639,7 @@ function gerarReguaVertical(
         }
 
         else if (
-            mm %
-            5 ===
-            0
+            mm % 5 === 0
         ) {
 
             marca.classList.add(
@@ -2641,17 +2667,17 @@ function gerarReguaVertical(
 // =====================================================
 
 function atualizarPrancheta(
-    svgPreview,
-    boundsCorte
+    svg,
+    bounds
 ) {
 
     const visual =
         boundsVisual(
-            boundsCorte
+            bounds
         );
 
 
-    const larguraPranchetaMm =
+    const larguraPrancheta =
         Math.max(
 
             50,
@@ -2668,7 +2694,7 @@ function atualizarPrancheta(
         );
 
 
-    const alturaPranchetaMm =
+    const alturaPrancheta =
         Math.max(
 
             50,
@@ -2686,12 +2712,12 @@ function atualizarPrancheta(
 
 
     const larguraPx =
-        larguraPranchetaMm *
+        larguraPrancheta *
         PX_POR_MM;
 
 
     const alturaPx =
-        alturaPranchetaMm *
+        alturaPrancheta *
         PX_POR_MM;
 
 
@@ -2741,29 +2767,29 @@ function atualizarPrancheta(
     );
 
 
-    const pecaWidthPx =
+    const w =
         visual.width *
         PX_POR_MM;
 
 
-    const pecaHeightPx =
+    const h =
         visual.height *
         PX_POR_MM;
 
 
     pecaPreview.style.width =
-        `${pecaWidthPx}px`;
+        `${w}px`;
 
 
     pecaPreview.style.height =
-        `${pecaHeightPx}px`;
+        `${h}px`;
 
 
     pecaPreview.style.left =
         `${
             (
                 larguraPx -
-                pecaWidthPx
+                w
             ) /
             2
         }px`;
@@ -2773,37 +2799,31 @@ function atualizarPrancheta(
         `${
             (
                 alturaPx -
-                pecaHeightPx
+                h
             ) /
             2
         }px`;
 
 
     pecaPreview.innerHTML =
-        svgPreview;
+        svg;
 
 
     medidasPreview.textContent =
         `↔ ${
-            boundsCorte.width
-                .toFixed(
-                    1
-                )
+            bounds.width.toFixed(1)
         } mm   ↕ ${
-            boundsCorte.height
-                .toFixed(
-                    1
-                )
+            bounds.height.toFixed(1)
         } mm`;
 
 
     gerarReguaHorizontal(
-        larguraPranchetaMm
+        larguraPrancheta
     );
 
 
     gerarReguaVertical(
-        alturaPranchetaMm
+        alturaPrancheta
     );
 }
 
@@ -2813,12 +2833,10 @@ function atualizarPrancheta(
 // =====================================================
 
 async function gerarPreview(
-    gerarSaidaFinal = false
+    final = false
 ) {
 
-    if (
-        !dadosSvg
-    ) {
+    if (!dadosSvg) {
 
         return;
     }
@@ -2827,15 +2845,15 @@ async function gerarPreview(
     await inicializarPathKit();
 
 
-    const minhaGeracao =
+    const id =
         ++geracaoAtual;
 
 
-    const inicio =
-        performance.now();
-
-
     let escudo =
+        null;
+
+
+    let base =
         null;
 
 
@@ -2851,47 +2869,160 @@ async function gerarPreview(
         null;
 
 
+    const formato =
+        formatoAtual();
+
+
     try {
 
-        const tamanho =
-            Number(
-                inputTamanho.value
-            );
+        /*
+         * =========================================
+         * ESCUDO + BASE
+         * =========================================
+         */
+
+        if (
+            formato ===
+            "chaveiro"
+        ) {
+
+            escudo =
+                criarEscudoChaveiro(
+
+                    dadosSvg,
+
+                    Number(
+                        inputTamanho.value
+                    )
+                );
 
 
-        const outline =
-            Number(
-                inputBorda.value
-            );
+            expandido =
+                expandirPath(
+
+                    escudo.completo,
+
+                    Number(
+                        inputBorda.value
+                    )
+                );
 
 
-        const holeDiameter =
-            Number(
-                inputFuro.value
-            );
+            semHoles =
+                removerHoles(
+                    expandido
+                );
 
 
-        const holeOutline =
-            Number(
-                inputEspessuraArgola.value
-            );
+            base =
+                semHoles;
+        }
+
+        else {
+
+            const largura =
+                Number(
+                    inputCardLargura.value
+                );
 
 
-        const percentual =
-            Number(
-                inputPosicaoArgola.value
-            ) /
-            100;
+            const altura =
+                Number(
+                    inputCardAltura.value
+                );
 
 
-        escudo =
-            criarEscudoEscalado(
-                dadosSvg,
-                tamanho
-            );
+            const raio =
+                Number(
+                    inputCardRaio.value
+                );
 
 
-        const dPreenchimentos =
+            const margem =
+                Number(
+                    inputCardMargem.value
+                );
+
+
+            escudo =
+                criarEscudoCard(
+
+                    dadosSvg,
+
+                    largura,
+
+                    altura,
+
+                    margem
+                );
+
+
+            base =
+                criarCard(
+
+                    largura,
+
+                    altura,
+
+                    raio
+                );
+        }
+
+
+        /*
+         * =========================================
+         * ARGOLA
+         * =========================================
+         */
+
+        if (
+            formato === "card" &&
+            !cardTemArgola()
+        ) {
+
+            /*
+             * Card sem argola:
+             * o corte é somente o cartão.
+             */
+
+            corte =
+                base.copy();
+        }
+
+        else {
+
+            corte =
+                adicionarArgola(
+
+                    base,
+
+                    Number(
+                        inputFuro.value
+                    ),
+
+                    Number(
+                        inputEspessuraArgola.value
+                    ),
+
+                    Number(
+                        inputPosicaoArgola.value
+                    ) /
+                    100
+                );
+        }
+
+
+        /*
+         * =========================================
+         * PATHS
+         * =========================================
+         */
+
+        const dCorte =
+            corte.toSVGString();
+
+
+        const dFill =
             escudo.preenchimentos
 
                 ? escudo
@@ -2901,7 +3032,7 @@ async function gerarPreview(
                 : "";
 
 
-        const dTracos =
+        const dStroke =
             escudo.tracos
 
                 ? escudo
@@ -2909,36 +3040,6 @@ async function gerarPreview(
                     .toSVGString()
 
                 : "";
-
-
-        expandido =
-            expandirPath(
-                escudo.completo,
-                outline
-            );
-
-
-        semHoles =
-            removerHoles(
-                expandido
-            );
-
-
-        corte =
-            adicionarArgola(
-
-                semHoles,
-
-                holeDiameter,
-
-                holeOutline,
-
-                percentual
-            );
-
-
-        const dCorte =
-            corte.toSVGString();
 
 
         const bounds =
@@ -2949,31 +3050,21 @@ async function gerarPreview(
 
         dimensoesFinais.textContent =
             `Dimensões finais: ${
-                bounds.width
-                    .toFixed(
-                        1
-                    )
+                bounds.width.toFixed(1)
             } × ${
-                bounds.height
-                    .toFixed(
-                        1
-                    )
+                bounds.height.toFixed(1)
             } mm`;
-
-
-        const usarPreto =
-            gerarSaidaFinal &&
-            inputPreenchimento.checked;
 
 
         const gravacao =
             markupGravacao(
 
-                dPreenchimentos,
+                dFill,
 
-                dTracos,
+                dStroke,
 
-                usarPreto
+                final &&
+                inputPreenchimento.checked
             );
 
 
@@ -2988,6 +3079,12 @@ async function gerarPreview(
                 bounds
             );
 
+
+        /*
+         * =========================================
+         * PREVIEW
+         * =========================================
+         */
 
         const svgPreview =
             `
@@ -3012,11 +3109,9 @@ async function gerarPreview(
 
         stroke-width="${ESPESSURA_CORTE_MM}"
 
-        stroke-linecap="round"
-
         stroke-linejoin="round"
 
-        fill-rule="evenodd"
+        stroke-linecap="round"
     />
 
 
@@ -3029,33 +3124,37 @@ async function gerarPreview(
             `.trim();
 
 
-        if (
-            gerarSaidaFinal
-        ) {
+        /*
+         * =========================================
+         * DOWNLOAD
+         * =========================================
+         */
 
-            const margem =
+        if (final) {
+
+            const m =
                 MARGEM_SVG_DOWNLOAD_MM;
 
 
-            const downloadMinX =
+            const x =
                 visual.minX -
-                margem;
+                m;
 
 
-            const downloadMinY =
+            const y =
                 visual.minY -
-                margem;
+                m;
 
 
-            const downloadWidth =
+            const w =
                 visual.width +
-                margem *
+                m *
                 2;
 
 
-            const downloadHeight =
+            const h =
                 visual.height +
-                margem *
+                m *
                 2;
 
 
@@ -3064,16 +3163,16 @@ async function gerarPreview(
 <svg
     xmlns="http://www.w3.org/2000/svg"
 
-    viewBox="${downloadMinX} ${downloadMinY} ${downloadWidth} ${downloadHeight}"
+    viewBox="${x} ${y} ${w} ${h}"
 
-    width="${downloadWidth.toFixed(3)}mm"
+    width="${w.toFixed(3)}mm"
 
-    height="${downloadHeight.toFixed(3)}mm"
+    height="${h.toFixed(3)}mm"
 
     preserveAspectRatio="xMinYMin meet"
 >
 
-    <!-- CORTE -->
+    <!-- VERMELHO = CORTE -->
 
     <path
         d="${dCorte}"
@@ -3084,20 +3183,18 @@ async function gerarPreview(
 
         stroke-width="${ESPESSURA_CORTE_MM}"
 
-        stroke-linecap="round"
-
         stroke-linejoin="round"
 
-        fill-rule="evenodd"
+        stroke-linecap="round"
     />
 
 
-    <!-- GRAVAÇÃO -->
+    <!-- AZUL / PRETO = GRAVAÇÃO -->
 
     ${gravacao}
 
 
-    <!-- IDENTIFICAÇÃO -->
+    <!-- AUTOR -->
 
     ${autor}
 
@@ -3109,16 +3206,26 @@ async function gerarPreview(
                 false;
 
 
-            definirMensagem(
-                `Chaveiro final gerado em ${
-                    (
-                        performance.now() -
-                        inicio
-                    ).toFixed(
-                        0
-                    )
-                } ms.`
-            );
+            if (
+                formato === "card" &&
+                !cardTemArgola()
+            ) {
+
+                definirMensagem(
+                    "Card sem argola gerado."
+                );
+            }
+
+            else {
+
+                definirMensagem(
+                    `${
+                        formato === "card"
+                            ? "Card com argola"
+                            : "Chaveiro"
+                    } gerado.`
+                );
+            }
         }
 
         else {
@@ -3131,21 +3238,29 @@ async function gerarPreview(
                 true;
 
 
-            definirMensagem(
-                `Prévia atualizada em ${
-                    (
-                        performance.now() -
-                        inicio
-                    ).toFixed(
-                        0
-                    )
-                } ms.`
-            );
+            if (
+                formato === "card" &&
+                !cardTemArgola()
+            ) {
+
+                definirMensagem(
+                    "Prévia do card sem argola atualizada."
+                );
+            }
+
+            else {
+
+                definirMensagem(
+                    formato === "card"
+                        ? "Prévia do card atualizada."
+                        : "Prévia do chaveiro atualizada."
+                );
+            }
         }
 
 
         if (
-            minhaGeracao !==
+            id !==
             geracaoAtual
         ) {
 
@@ -3169,61 +3284,54 @@ async function gerarPreview(
 
 
         definirMensagem(
-
             "Erro: " +
             erro.message,
-
             true
         );
     }
 
     finally {
 
-        if (
-            corte
-        ) {
+        if (corte) {
 
             corte.delete();
         }
 
 
         if (
-            semHoles
+            formato ===
+            "card"
         ) {
+
+            if (base) {
+
+                base.delete();
+            }
+        }
+
+
+        if (semHoles) {
 
             semHoles.delete();
         }
 
 
-        if (
-            expandido
-        ) {
+        if (expandido) {
 
             expandido.delete();
         }
 
 
-        if (
-            escudo
-        ) {
+        if (escudo) {
 
-            if (
-                escudo.completo
-            ) {
-
-                escudo
-                    .completo
-                    .delete();
-            }
+            escudo.completo.delete();
 
 
             if (
                 escudo.preenchimentos
             ) {
 
-                escudo
-                    .preenchimentos
-                    .delete();
+                escudo.preenchimentos.delete();
             }
 
 
@@ -3231,9 +3339,7 @@ async function gerarPreview(
                 escudo.tracos
             ) {
 
-                escudo
-                    .tracos
-                    .delete();
+                escudo.tracos.delete();
             }
         }
     }
@@ -3246,9 +3352,7 @@ async function gerarPreview(
 
 function baixarSvg() {
 
-    if (
-        !svgGerado
-    ) {
+    if (!svgGerado) {
 
         return;
     }
@@ -3286,7 +3390,11 @@ function baixarSvg() {
 
 
     link.download =
-        `${nomeBaseArquivo}_chaveiro.svg`;
+        `${
+            nomeBaseArquivo
+        }_${
+            formatoAtual()
+        }.svg`;
 
 
     document.body.appendChild(
@@ -3320,9 +3428,7 @@ function solicitarAtualizacao() {
         true;
 
 
-    if (
-        !dadosSvg
-    ) {
+    if (!dadosSvg) {
 
         return;
     }
@@ -3350,6 +3456,98 @@ function solicitarAtualizacao() {
                 );
             }
         );
+}
+
+
+// =====================================================
+// INTERFACE DA ARGOLA
+// =====================================================
+
+function atualizarControlesArgola() {
+
+    /*
+     * Chaveiro:
+     * argola sempre ativa.
+     *
+     * Card:
+     * depende do checkbox.
+     */
+
+    const habilitar =
+        formatoAtual() === "chaveiro" ||
+        cardTemArgola();
+
+
+    inputFuro.disabled =
+        !habilitar;
+
+
+    inputEspessuraArgola.disabled =
+        !habilitar;
+
+
+    inputPosicaoArgola.disabled =
+        !habilitar;
+}
+
+
+// =====================================================
+// TROCA DE FORMATO
+// =====================================================
+
+function atualizarInterfaceFormato() {
+
+    const card =
+        formatoAtual() ===
+        "card";
+
+
+    controlesCard.classList.toggle(
+        "hidden",
+        !card
+    );
+
+
+    controlesChaveiro.classList.toggle(
+        "hidden",
+        card
+    );
+
+
+    /*
+     * Card começa com argola centralizada.
+     */
+
+    if (card) {
+
+        inputPosicaoArgola.value =
+            50;
+
+
+        valorPosicaoArgola.textContent =
+            "50%";
+    }
+
+    else {
+
+        /*
+         * Ao voltar para chaveiro,
+         * retorna ao padrão original.
+         */
+
+        inputPosicaoArgola.value =
+            25;
+
+
+        valorPosicaoArgola.textContent =
+            "25%";
+    }
+
+
+    atualizarControlesArgola();
+
+
+    solicitarAtualizacao();
 }
 
 
@@ -3419,6 +3617,12 @@ async function carregarArquivo(
     );
 
 
+    svg.setAttribute(
+        "preserveAspectRatio",
+        "xMidYMid meet"
+    );
+
+
     await inicializarPathKit();
 
 
@@ -3465,6 +3669,11 @@ inputArquivo.addEventListener(
             erro
         ) {
 
+            console.error(
+                erro
+            );
+
+
             definirMensagem(
                 erro.message,
                 true
@@ -3472,6 +3681,40 @@ inputArquivo.addEventListener(
         }
     }
 );
+
+
+formatoChaveiro.addEventListener(
+    "change",
+    atualizarInterfaceFormato
+);
+
+
+formatoCard.addEventListener(
+    "change",
+    atualizarInterfaceFormato
+);
+
+
+/*
+ * NOVO
+ * Checkbox de argola no card
+ */
+
+if (
+    inputCardArgola
+) {
+
+    inputCardArgola.addEventListener(
+        "change",
+        () => {
+
+            atualizarControlesArgola();
+
+
+            solicitarAtualizacao();
+        }
+    );
+}
 
 
 inputTamanho.addEventListener(
@@ -3482,9 +3725,7 @@ inputTamanho.addEventListener(
             `${
                 Number(
                     inputTamanho.value
-                ).toFixed(
-                    0
-                )
+                ).toFixed(0)
             } mm`;
 
 
@@ -3501,9 +3742,7 @@ inputBorda.addEventListener(
             `${
                 Number(
                     inputBorda.value
-                ).toFixed(
-                    1
-                )
+                ).toFixed(1)
             } mm`;
 
 
@@ -3512,15 +3751,22 @@ inputBorda.addEventListener(
 );
 
 
-inputFuro.addEventListener(
-    "input",
-    solicitarAtualizacao
-);
+[
+    inputCardLargura,
+    inputCardAltura,
+    inputCardRaio,
+    inputCardMargem,
+    inputFuro,
+    inputEspessuraArgola
+]
+.forEach(
+    input => {
 
-
-inputEspessuraArgola.addEventListener(
-    "input",
-    solicitarAtualizacao
+        input.addEventListener(
+            "input",
+            solicitarAtualizacao
+        );
+    }
 );
 
 
@@ -3601,11 +3847,7 @@ botaoGerar.addEventListener(
 
 
         botaoGerar.textContent =
-            inputPreenchimento.checked
-
-                ? "Gerando preenchimento..."
-
-                : "Gerando...";
+            "Gerando...";
 
 
         try {
@@ -3622,7 +3864,7 @@ botaoGerar.addEventListener(
 
 
             botaoGerar.textContent =
-                "Gerar Chaveiro";
+                "Gerar";
         }
     }
 );
@@ -3638,19 +3880,15 @@ botaoBaixar.addEventListener(
 // INICIALIZAÇÃO
 // =====================================================
 
-async function iniciarAplicacao() {
+function iniciarAplicacao() {
 
     inputNomeAutor.disabled =
-        !inputIdentificarAutor.checked;
+        true;
 
 
     valorTamanho.textContent =
         `${
-            Number(
-                inputTamanho.value
-            ).toFixed(
-                0
-            )
+            inputTamanho.value
         } mm`;
 
 
@@ -3658,9 +3896,7 @@ async function iniciarAplicacao() {
         `${
             Number(
                 inputBorda.value
-            ).toFixed(
-                1
-            )
+            ).toFixed(1)
         } mm`;
 
 
@@ -3668,6 +3904,26 @@ async function iniciarAplicacao() {
         `${
             inputPosicaoArgola.value
         }%`;
+
+
+    /*
+     * Card começa com argola ativa,
+     * se o checkbox existir.
+     */
+
+    if (
+        inputCardArgola
+    ) {
+
+        inputCardArgola.checked =
+            true;
+    }
+
+
+    atualizarInterfaceFormato();
+
+
+    atualizarControlesArgola();
 
 
     inicializarPathKit()

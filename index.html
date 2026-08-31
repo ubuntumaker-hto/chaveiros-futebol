@@ -14,7 +14,7 @@
 
     <link
         rel="stylesheet"
-        href="style.css?v=6"
+        href="style.css?v=8"
     >
 
 </head>
@@ -39,8 +39,8 @@
             </h1>
 
             <p>
-                Carregue um escudo em SVG, ajuste a geometria
-                e gere o arquivo vetorial para corte e gravação a laser.
+                Carregue um escudo em SVG e gere uma peça
+                para corte e gravação a laser.
             </p>
 
         </div>
@@ -58,7 +58,7 @@
 
 
     <!-- ========================================= -->
-    <!-- PAINEL                                    -->
+    <!-- PAINEL PRINCIPAL                          -->
     <!-- ========================================= -->
 
     <div class="painel">
@@ -80,10 +80,9 @@
                     </h2>
 
                     <p>
-                        Grade em milímetros.
-                        Vermelho = corte;
-                        azul = gravação;
-                        preto = preenchimento opcional.
+                        Vermelho = corte ·
+                        Azul = gravação ·
+                        Preto = preenchimento opcional
                     </p>
 
                 </div>
@@ -100,7 +99,9 @@
 
 
 
-            <!-- PRANCHETA -->
+            <!-- ================================= -->
+            <!-- PRANCHETA                         -->
+            <!-- ================================= -->
 
             <div class="preview-scroll">
 
@@ -152,7 +153,9 @@
 
 
 
-            <!-- AÇÕES -->
+            <!-- ================================= -->
+            <!-- DOWNLOAD                          -->
+            <!-- ================================= -->
 
             <div class="acoes-preview">
 
@@ -172,9 +175,6 @@
             ></div>
 
 
-
-            <!-- LEGENDA -->
-
             <div class="legenda">
 
                 <span class="legenda-corte">
@@ -186,7 +186,7 @@
                 </span>
 
                 <span class="legenda-preto">
-                    ● Preenchimento preto opcional
+                    ● Preenchimento
                 </span>
 
             </div>
@@ -209,7 +209,7 @@
 
             <div class="grupo-controle">
 
-                <label for="arquivoSvg">
+                <label>
                     Escudo do time
                 </label>
 
@@ -220,7 +220,7 @@
                         for="arquivoSvg"
                         class="botao-upload"
                     >
-                        Selecionar arquivo SVG
+                        Selecionar SVG
                     </label>
 
 
@@ -253,6 +253,10 @@
 
 
 
+            <!-- ================================= -->
+            <!-- PREVIEW DO SVG                    -->
+            <!-- ================================= -->
+
             <div
                 id="previewArquivo"
                 class="preview-arquivo"
@@ -263,70 +267,312 @@
 
 
             <!-- ================================= -->
-            <!-- GEOMETRIA                         -->
+            <!-- FORMATO                           -->
             <!-- ================================= -->
 
             <div class="separador">
-                Geometria
+                Formato
             </div>
 
 
+            <div class="seletor-formato">
 
-            <div class="grupo-controle">
+                <label class="formato-card">
 
-                <label for="tamanhoEscudo">
+                    <input
+                        type="radio"
+                        name="formato"
+                        value="chaveiro"
+                        id="formatoChaveiro"
+                        checked
+                    >
 
-                    Tamanho:
+                    <span>
 
-                    <strong id="valorTamanhoEscudo">
-                        30 mm
-                    </strong>
+                        <strong>
+                            Chaveiro
+                        </strong>
+
+                        <small>
+                            Contorno do escudo
+                        </small>
+
+                    </span>
 
                 </label>
 
 
-                <input
-                    type="range"
-                    id="tamanhoEscudo"
-                    min="20"
-                    max="35"
-                    value="30"
-                    step="1"
-                >
+                <label class="formato-card">
 
+                    <input
+                        type="radio"
+                        name="formato"
+                        value="card"
+                        id="formatoCard"
+                    >
 
-                <small>
-                    Altura nominal do escudo.
-                </small>
+                    <span>
 
-            </div>
+                        <strong>
+                            Card
+                        </strong>
 
+                        <small>
+                            Cartão padronizado
+                        </small>
 
-
-            <div class="grupo-controle">
-
-                <label for="borda">
-
-                    Margem da base:
-
-                    <strong id="valorBorda">
-                        2.0 mm
-                    </strong>
+                    </span>
 
                 </label>
 
+            </div>
 
-                <input
-                    type="range"
-                    id="borda"
-                    min="0.5"
-                    max="5"
-                    value="2"
-                    step="0.1"
-                >
+
+
+            <!-- ================================= -->
+            <!-- CHAVEIRO                          -->
+            <!-- ================================= -->
+
+            <div
+                id="controlesChaveiro"
+            >
+
+                <div class="separador">
+                    Chaveiro
+                </div>
+
+
+                <div class="grupo-controle">
+
+                    <label for="tamanhoEscudo">
+
+                        Tamanho:
+
+                        <strong id="valorTamanhoEscudo">
+                            30 mm
+                        </strong>
+
+                    </label>
+
+
+                    <input
+                        type="range"
+                        id="tamanhoEscudo"
+                        min="20"
+                        max="35"
+                        value="30"
+                        step="1"
+                    >
+
+
+                    <small>
+                        Altura nominal do escudo.
+                    </small>
+
+                </div>
+
+
+                <div class="grupo-controle">
+
+                    <label for="borda">
+
+                        Margem da base:
+
+                        <strong id="valorBorda">
+                            2.0 mm
+                        </strong>
+
+                    </label>
+
+
+                    <input
+                        type="range"
+                        id="borda"
+                        min="0.5"
+                        max="5"
+                        value="2"
+                        step="0.1"
+                    >
+
+                </div>
 
             </div>
 
+
+
+            <!-- ================================= -->
+            <!-- CARD                              -->
+            <!-- ================================= -->
+
+            <div
+                id="controlesCard"
+                class="hidden"
+            >
+
+                <div class="separador">
+                    Card
+                </div>
+
+
+                <!-- Dimensões do card -->
+
+                <div class="grade-card">
+
+
+                    <div class="grupo-controle">
+
+                        <label for="cardLargura">
+                            Largura
+                        </label>
+
+
+                        <div class="campo-unidade">
+
+                            <input
+                                type="number"
+                                id="cardLargura"
+                                value="38"
+                                min="30"
+                                max="60"
+                                step="1"
+                            >
+
+                            <span>
+                                mm
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="grupo-controle">
+
+                        <label for="cardAltura">
+                            Altura
+                        </label>
+
+
+                        <div class="campo-unidade">
+
+                            <input
+                                type="number"
+                                id="cardAltura"
+                                value="50"
+                                min="35"
+                                max="70"
+                                step="1"
+                            >
+
+                            <span>
+                                mm
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="grupo-controle">
+
+                        <label for="cardRaio">
+                            Cantos
+                        </label>
+
+
+                        <div class="campo-unidade">
+
+                            <input
+                                type="number"
+                                id="cardRaio"
+                                value="3"
+                                min="0"
+                                max="10"
+                                step="0.5"
+                            >
+
+                            <span>
+                                mm
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="grupo-controle">
+
+                        <label for="cardMargem">
+                            Margem logo
+                        </label>
+
+
+                        <div class="campo-unidade">
+
+                            <input
+                                type="number"
+                                id="cardMargem"
+                                value="4"
+                                min="2"
+                                max="10"
+                                step="0.5"
+                            >
+
+                            <span>
+                                mm
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- Argola opcional do card -->
+
+                <div class="grupo-controle">
+
+                    <label class="opcao-checkbox">
+
+                        <input
+                            type="checkbox"
+                            id="cardArgola"
+                            checked
+                        >
+
+                        <span>
+
+                            <strong>
+                                Adicionar argola
+                            </strong>
+
+                            <small>
+                                Desative para gerar somente o cartão,
+                                sem furo ou argola.
+                            </small>
+
+                        </span>
+
+                    </label>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- ================================= -->
+            <!-- ARGOLA                            -->
+            <!-- ================================= -->
+
+            <div class="separador">
+                Argola
+            </div>
 
 
             <div class="grade-parametros">
@@ -363,7 +609,7 @@
                 <div class="grupo-controle">
 
                     <label for="espessuraArgola">
-                        Borda do furo
+                        Espessura
                     </label>
 
 
@@ -386,14 +632,7 @@
 
                 </div>
 
-
             </div>
-
-
-            <small class="nota-argola">
-                Argola padrão: 4,5 mm de diâmetro externo
-                (furo 3,0 mm + borda radial 0,75 mm).
-            </small>
 
 
 
@@ -401,7 +640,7 @@
 
                 <label for="posicaoArgola">
 
-                    Posição da argola:
+                    Posição:
 
                     <strong id="valorPosicaoArgola">
                         25%
@@ -432,8 +671,7 @@
             </div>
 
 
-
-            <div class="grupo-controle grupo-identificacao">
+            <div class="grupo-controle">
 
                 <label class="opcao-checkbox">
 
@@ -460,7 +698,6 @@
             </div>
 
 
-
             <div class="grupo-controle">
 
                 <label for="nomeAutor">
@@ -481,13 +718,12 @@
 
 
             <!-- ================================= -->
-            <!-- SAÍDA LASER                       -->
+            <!-- SAÍDA PARA LASER                  -->
             <!-- ================================= -->
 
             <div class="separador">
                 Saída para laser
             </div>
-
 
 
             <div class="grupo-controle">
@@ -509,7 +745,8 @@
                         </strong>
 
                         <small>
-                            Opcional. A gravação preenchida demora mais.
+                            Opcional. A gravação preenchida
+                            tende a demorar mais.
                         </small>
 
                     </span>
@@ -520,12 +757,16 @@
 
 
 
+            <!-- ================================= -->
+            <!-- GERAR                             -->
+            <!-- ================================= -->
+
             <button
                 id="gerarChaveiro"
                 class="botao-gerar"
                 disabled
             >
-                Gerar Chaveiro
+                Gerar
             </button>
 
 
@@ -551,12 +792,20 @@
 
 
 
+<!-- ============================================= -->
+<!-- PATHKIT                                       -->
+<!-- ============================================= -->
+
 <script
     src="https://cdn.jsdelivr.net/npm/pathkit-wasm@1.0.0/bin/pathkit.js"
 ></script>
 
 
-<script src="script.js?v=6"></script>
+<!-- ============================================= -->
+<!-- SCRIPT PRINCIPAL                              -->
+<!-- ============================================= -->
+
+<script src="script.js?v=8"></script>
 
 
 </body>
