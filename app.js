@@ -2,27 +2,37 @@
 // CONFIGURAÇÕES
 // =====================================================
 
-const MAX_HEIGHT_MM = 30;
+const DEFAULT_SIZE_MM = 30;
 
-/*
- * Resolução interna.
- *
- * 40 px/mm significa:
- *
- * 30 mm = 1200 pixels
- */
+const SAFE_AREA_MM = 5;
 
 const PX_PER_MM = 40;
 
 
 /*
- * Tolerância de simplificação do contorno
- * em pixels.
- *
- * 1.4 px / 40 px/mm = 0,035 mm
+ * Argola
+ */
+
+const RING_OUTER_DIAMETER_MM = 6;
+
+const RING_HOLE_DIAMETER_MM = 3;
+
+const RING_OVERLAP_MM = 1.5;
+
+
+/*
+ * Simplificação do vetor final.
  */
 
 const SIMPLIFY_TOLERANCE = 1.4;
+
+
+/*
+ * Espessura visual da linha vermelha
+ * no canvas de preview.
+ */
+
+const PREVIEW_LINE_PX = 5;
 
 
 // =====================================================
@@ -33,7 +43,51 @@ let currentSVGText = null;
 
 let currentWidthMM = 0;
 
-let currentHeightMM = 0;
+let currentHeightMM = DEFAULT_SIZE_MM;
+
+let originalAspectRatio = 1;
+
+
+/*
+ * Base sem argola.
+ */
+
+let baseCache = null;
+
+
+/*
+ * Vetor final calculado em segundo plano.
+ *
+ * Mais tarde utilizaremos isso
+ * para exportar o SVG.
+ */
+
+let finalVectorData = null;
+
+
+/*
+ * Controle das gerações assíncronas.
+ */
+
+let generationId = 0;
+
+
+/*
+ * Timers.
+ */
+
+let sizeTimer = null;
+
+let marginTimer = null;
+
+let vectorTimer = null;
+
+
+/*
+ * requestAnimationFrame do preview.
+ */
+
+let previewAnimationFrame = null;
 
 
 // =====================================================
@@ -41,43 +95,94 @@ let currentHeightMM = 0;
 // =====================================================
 
 const svgInput =
-  document.getElementById("svgInput");
+  document.getElementById(
+    "svgInput"
+  );
 
 const preview =
-  document.getElementById("preview");
+  document.getElementById(
+    "preview"
+  );
 
 const basePreview =
-  document.getElementById("basePreview");
+  document.getElementById(
+    "basePreview"
+  );
 
 const info =
-  document.getElementById("info");
+  document.getElementById(
+    "info"
+  );
 
 const heightInfo =
-  document.getElementById("heightInfo");
+  document.getElementById(
+    "heightInfo"
+  );
 
 const widthInfo =
-  document.getElementById("widthInfo");
+  document.getElementById(
+    "widthInfo"
+  );
 
 const outlineControls =
-  document.getElementById("outlineControls");
+  document.getElementById(
+    "outlineControls"
+  );
+
+const sizeInput =
+  document.getElementById(
+    "sizeInput"
+  );
+
+const sizeValue =
+  document.getElementById(
+    "sizeValue"
+  );
+
+const sizeBadge =
+  document.getElementById(
+    "sizeBadge"
+  );
 
 const marginInput =
-  document.getElementById("marginInput");
+  document.getElementById(
+    "marginInput"
+  );
 
 const marginValue =
-  document.getElementById("marginValue");
+  document.getElementById(
+    "marginValue"
+  );
+
+const ringPosition =
+  document.getElementById(
+    "ringPosition"
+  );
+
+const ringPositionValue =
+  document.getElementById(
+    "ringPositionValue"
+  );
 
 const generateBase =
-  document.getElementById("generateBase");
+  document.getElementById(
+    "generateBase"
+  );
 
 const fileName =
-  document.getElementById("fileName");
+  document.getElementById(
+    "fileName"
+  );
 
 const vectorBadge =
-  document.getElementById("vectorBadge");
+  document.getElementById(
+    "vectorBadge"
+  );
 
 const status =
-  document.getElementById("status");
+  document.getElementById(
+    "status"
+  );
 
 
 // =====================================================
@@ -90,6 +195,75 @@ svgInput.addEventListener(
 );
 
 
+// =====================================================
+// TAMANHO
+// =====================================================
+
+sizeInput.addEventListener(
+  "input",
+  () => {
+
+    const sizeMM =
+      Number(
+        sizeInput.value
+      );
+
+
+    currentHeightMM =
+      sizeMM;
+
+
+    currentWidthMM =
+      sizeMM *
+      originalAspectRatio;
+
+
+    sizeValue.textContent =
+      sizeMM.toFixed(0);
+
+
+    sizeBadge.textContent =
+      `${sizeMM.toFixed(0)} mm`;
+
+
+    heightInfo.textContent =
+      `${currentHeightMM.toFixed(2)} mm`;
+
+
+    widthInfo.textContent =
+      `${currentWidthMM.toFixed(2)} mm`;
+
+
+    updateOriginalPreviewSize();
+
+
+    clearTimeout(
+      sizeTimer
+    );
+
+
+    sizeTimer =
+      setTimeout(
+        async () => {
+
+          baseCache =
+            null;
+
+
+          await rebuildBaseAndPreview();
+
+        },
+        100
+      );
+
+  }
+);
+
+
+// =====================================================
+// MARGEM
+// =====================================================
+
 marginInput.addEventListener(
   "input",
   () => {
@@ -99,13 +273,75 @@ marginInput.addEventListener(
         marginInput.value
       ).toFixed(1);
 
+
+    clearTimeout(
+      marginTimer
+    );
+
+
+    marginTimer =
+      setTimeout(
+        async () => {
+
+          baseCache =
+            null;
+
+
+          await rebuildBaseAndPreview();
+
+        },
+        100
+      );
+
   }
 );
 
 
+// =====================================================
+// ARGOLA
+// =====================================================
+
+ringPosition.addEventListener(
+  "input",
+  () => {
+
+    ringPositionValue.textContent =
+      ringPosition.value;
+
+
+    /*
+     * A parte VISUAL é atualizada
+     * imediatamente.
+     */
+
+    schedulePreviewRender();
+
+
+    /*
+     * A parte vetorial é calculada
+     * posteriormente e não modifica
+     * a pré-visualização.
+     */
+
+    scheduleVectorGeneration();
+
+  }
+);
+
+
+// =====================================================
+// BOTÃO
+// =====================================================
+
 generateBase.addEventListener(
   "click",
-  generateKeychainBase
+  async () => {
+
+    await rebuildBaseAndPreview(
+      true
+    );
+
+  }
 );
 
 
@@ -135,7 +371,6 @@ function handleSVGUpload(event) {
     );
 
     return;
-
   }
 
 
@@ -154,6 +389,14 @@ function handleSVGUpload(event) {
         e.target.result;
 
 
+      baseCache =
+        null;
+
+
+      finalVectorData =
+        null;
+
+
       processSVG(
         currentSVGText
       );
@@ -169,7 +412,7 @@ function handleSVGUpload(event) {
 
 
 // =====================================================
-// PROCESSA SVG ORIGINAL
+// PROCESSA SVG
 // =====================================================
 
 function processSVG(svgText) {
@@ -185,20 +428,17 @@ function processSVG(svgText) {
     );
 
 
-  const parserError =
+  if (
     doc.querySelector(
       "parsererror"
-    );
-
-
-  if (parserError) {
+    )
+  ) {
 
     alert(
       "Não foi possível interpretar o SVG."
     );
 
     return;
-
   }
 
 
@@ -207,16 +447,15 @@ function processSVG(svgText) {
 
 
   if (
-    svg.tagName.toLowerCase()
-    !== "svg"
+    svg.tagName.toLowerCase() !==
+    "svg"
   ) {
 
     alert(
-      "O arquivo selecionado não é um SVG válido."
+      "O arquivo não é um SVG válido."
     );
 
     return;
-
   }
 
 
@@ -233,7 +472,6 @@ function processSVG(svgText) {
     );
 
     return;
-
   }
 
 
@@ -257,16 +495,15 @@ function processSVG(svgText) {
     );
 
     return;
-
   }
 
 
-  const [
-    minX,
-    minY,
-    originalWidth,
-    originalHeight
-  ] = values;
+  const originalWidth =
+    values[2];
+
+
+  const originalHeight =
+    values[3];
 
 
   if (
@@ -279,26 +516,23 @@ function processSVG(svgText) {
     );
 
     return;
-
   }
 
 
-  // =================================================
-  // NORMALIZA PARA 30 mm
-  // =================================================
-
-  const aspectRatio =
+  originalAspectRatio =
     originalWidth /
     originalHeight;
 
 
   currentHeightMM =
-    MAX_HEIGHT_MM;
+    Number(
+      sizeInput.value
+    );
 
 
   currentWidthMM =
-    MAX_HEIGHT_MM *
-    aspectRatio;
+    currentHeightMM *
+    originalAspectRatio;
 
 
   svg.setAttribute(
@@ -319,11 +553,8 @@ function processSVG(svgText) {
   );
 
 
-  // =================================================
-  // PREVIEW
-  // =================================================
-
-  preview.innerHTML = "";
+  preview.innerHTML =
+    "";
 
 
   preview.appendChild(
@@ -334,9 +565,13 @@ function processSVG(svgText) {
   );
 
 
-  // =================================================
-  // INFORMAÇÕES
-  // =================================================
+  sizeValue.textContent =
+    currentHeightMM.toFixed(0);
+
+
+  sizeBadge.textContent =
+    `${currentHeightMM.toFixed(0)} mm`;
+
 
   heightInfo.textContent =
     `${currentHeightMM.toFixed(2)} mm`;
@@ -363,7 +598,7 @@ function processSVG(svgText) {
 
   basePreview.innerHTML = `
     <span class="placeholder">
-      Clique em "Gerar base vetorial"
+      Clique em "Gerar chaveiro"
     </span>
   `;
 
@@ -376,20 +611,60 @@ function processSVG(svgText) {
 
 
 // =====================================================
-// GERA BASE
+// TAMANHO DO PREVIEW ORIGINAL
 // =====================================================
 
-async function generateKeychainBase() {
+function updateOriginalPreviewSize() {
+
+  const svg =
+    preview.querySelector(
+      "svg"
+    );
+
+
+  if (!svg) {
+    return;
+  }
+
+
+  svg.setAttribute(
+    "width",
+    `${currentWidthMM}mm`
+  );
+
+
+  svg.setAttribute(
+    "height",
+    `${currentHeightMM}mm`
+  );
+
+}
+
+
+// =====================================================
+// RECONSTRÓI BASE
+// =====================================================
+
+async function rebuildBaseAndPreview(
+  manual = false
+) {
 
   if (!currentSVGText) {
 
-    alert(
-      "Carregue primeiro um SVG."
-    );
+    if (manual) {
+
+      alert(
+        "Carregue primeiro um SVG."
+      );
+
+    }
 
     return;
-
   }
+
+
+  const myGeneration =
+    ++generationId;
 
 
   const marginMM =
@@ -398,127 +673,84 @@ async function generateKeychainBase() {
     );
 
 
-  generateBase.disabled =
-    true;
+  if (manual) {
+
+    generateBase.disabled =
+      true;
 
 
-  generateBase.textContent =
-    "Gerando...";
+    generateBase.textContent =
+      "Gerando...";
+
+  }
 
 
   try {
 
-    // ---------------------------------------------
-    // máscara expandida
-    // ---------------------------------------------
-
-    const expandedCanvas =
+    const result =
       await createExpandedMask(
         currentSVGText,
         marginMM
       );
 
 
-    // ---------------------------------------------
-    // converte canvas em máscara binária
-    // ---------------------------------------------
-
-    const maskData =
-      canvasToMask(
-        expandedCanvas
-      );
-
-
-    // ---------------------------------------------
-    // encontra todos os loops externos
-    // ---------------------------------------------
-
-    const loops =
-      traceBoundaryLoops(
-        maskData.mask,
-        maskData.width,
-        maskData.height
-      );
-
-
     if (
-      loops.length === 0
+      myGeneration !==
+      generationId
     ) {
 
-      throw new Error(
-        "Nenhum contorno foi encontrado."
-      );
-
+      return;
     }
 
 
-    // ---------------------------------------------
-    // ordena pelo tamanho geométrico
-    // ---------------------------------------------
+    baseCache = {
 
-    loops.sort(
-      (a, b) =>
-        Math.abs(
-          polygonArea(b)
-        ) -
-        Math.abs(
-          polygonArea(a)
-        )
-    );
+      marginMM,
+
+      sizeMM:
+        currentHeightMM,
+
+      canvas:
+        result.canvas,
+
+      logoImage:
+        result.logoImage,
+
+      logoOffsetX:
+        result.logoOffsetX,
+
+      logoOffsetY:
+        result.logoOffsetY,
+
+      logoWidthPX:
+        result.logoWidthPX,
+
+      logoHeightPX:
+        result.logoHeightPX,
+
+      bodyLeft:
+        result.bodyLeft,
+
+      bodyRight:
+        result.bodyRight
+
+    };
 
 
     /*
-     * Usamos o maior perímetro.
-     *
-     * Com a margem adequada, estrelas,
-     * escudo e demais componentes devem
-     * estar unidos em uma única peça.
+     * Renderiza imediatamente.
      */
 
-    const outerLoop =
-      loops[0];
+    renderKeychainPreview();
 
 
-    // ---------------------------------------------
-    // simplificação vetorial
-    // ---------------------------------------------
+    /*
+     * Gera vetor em segundo plano.
+     */
 
-    const simplified =
-      simplifyClosedPolygon(
-        outerLoop,
-        SIMPLIFY_TOLERANCE
-      );
-
-
-    // ---------------------------------------------
-    // monta SVG vetorial
-    // ---------------------------------------------
-
-    showVectorBase(
-      simplified,
-      expandedCanvas.width,
-      expandedCanvas.height,
-      marginMM
+    scheduleVectorGeneration(
+      true
     );
-
-
-    vectorBadge.classList.remove(
-      "hidden"
-    );
-
-
-    status.classList.remove(
-      "hidden"
-    );
-
-
-    status.textContent =
-      `Contorno vetorial gerado com ${
-        simplified.length
-      } pontos. ` +
-      `Foram detectados ${
-        loops.length
-      } contorno(s).`;
 
   }
   catch (error) {
@@ -528,19 +760,27 @@ async function generateKeychainBase() {
     );
 
 
-    alert(
-      "Não foi possível gerar a base vetorial."
-    );
+    if (manual) {
+
+      alert(
+        "Não foi possível gerar o chaveiro."
+      );
+
+    }
 
   }
   finally {
 
-    generateBase.disabled =
-      false;
+    if (manual) {
+
+      generateBase.disabled =
+        false;
 
 
-    generateBase.textContent =
-      "Gerar base vetorial";
+      generateBase.textContent =
+        "Gerar chaveiro";
+
+    }
 
   }
 
@@ -548,7 +788,480 @@ async function generateKeychainBase() {
 
 
 // =====================================================
-// GERA MÁSCARA EXPANDIDA
+// requestAnimationFrame
+// =====================================================
+
+function schedulePreviewRender() {
+
+  if (!baseCache) {
+    return;
+  }
+
+
+  if (
+    previewAnimationFrame !==
+    null
+  ) {
+
+    cancelAnimationFrame(
+      previewAnimationFrame
+    );
+
+  }
+
+
+  previewAnimationFrame =
+    requestAnimationFrame(
+      () => {
+
+        previewAnimationFrame =
+          null;
+
+
+        renderKeychainPreview();
+
+      }
+    );
+
+}
+
+
+// =====================================================
+// PREVIEW DO CHAVEIRO
+// =====================================================
+
+function renderKeychainPreview() {
+
+  if (!baseCache) {
+    return;
+  }
+
+
+  const position =
+    Number(
+      ringPosition.value
+    ) / 100;
+
+
+  const ring =
+    calculateRingPositionSmooth(
+      baseCache.canvas,
+      position
+    );
+
+
+  /*
+   * Canvas de trabalho:
+   *
+   * base + argola já unidas.
+   */
+
+  const workingMask =
+    cloneCanvas(
+      baseCache.canvas
+    );
+
+
+  addRingToMask(
+    workingMask,
+    ring
+  );
+
+
+  /*
+   * Canvas exibido na página.
+   */
+
+  let displayCanvas =
+    basePreview.querySelector(
+      "canvas"
+    );
+
+
+  if (!displayCanvas) {
+
+    basePreview.innerHTML =
+      "";
+
+
+    displayCanvas =
+      document.createElement(
+        "canvas"
+      );
+
+
+    basePreview.appendChild(
+      displayCanvas
+    );
+
+  }
+
+
+  displayCanvas.width =
+    workingMask.width;
+
+
+  displayCanvas.height =
+    workingMask.height;
+
+
+  const ctx =
+    displayCanvas.getContext(
+      "2d"
+    );
+
+
+  ctx.clearRect(
+    0,
+    0,
+    displayCanvas.width,
+    displayCanvas.height
+  );
+
+
+  /*
+   * Desenha SOMENTE o contorno vermelho
+   * da máscara unificada.
+   */
+
+  drawMaskOutline(
+    workingMask,
+    ctx,
+    PREVIEW_LINE_PX
+  );
+
+
+  /*
+   * Furo da argola.
+   */
+
+  ctx.save();
+
+
+  ctx.strokeStyle =
+    "#ff0000";
+
+
+  ctx.lineWidth =
+    PREVIEW_LINE_PX;
+
+
+  ctx.beginPath();
+
+
+  ctx.arc(
+    ring.x,
+    ring.y,
+    ring.innerRadius,
+    0,
+    Math.PI * 2
+  );
+
+
+  ctx.stroke();
+
+
+  ctx.restore();
+
+
+  /*
+   * Escudo original por cima.
+   */
+
+  ctx.drawImage(
+    baseCache.logoImage,
+
+    baseCache.logoOffsetX,
+    baseCache.logoOffsetY,
+
+    baseCache.logoWidthPX,
+    baseCache.logoHeightPX
+  );
+
+}
+
+
+// =====================================================
+// DESENHA CONTORNO RASTER
+// =====================================================
+
+function drawMaskOutline(
+  maskCanvas,
+  destinationContext,
+  thickness
+) {
+
+  const outline =
+    document.createElement(
+      "canvas"
+    );
+
+
+  outline.width =
+    maskCanvas.width;
+
+
+  outline.height =
+    maskCanvas.height;
+
+
+  const ctx =
+    outline.getContext(
+      "2d"
+    );
+
+
+  /*
+   * Desenha cópias deslocadas
+   * ao redor da máscara.
+   */
+
+  const steps =
+    24;
+
+
+  for (
+    let i = 0;
+    i < steps;
+    i++
+  ) {
+
+    const angle =
+      (
+        Math.PI *
+        2 *
+        i
+      ) /
+      steps;
+
+
+    ctx.drawImage(
+      maskCanvas,
+
+      Math.cos(
+        angle
+      ) *
+      thickness,
+
+      Math.sin(
+        angle
+      ) *
+      thickness
+    );
+
+  }
+
+
+  /*
+   * Tudo vira vermelho.
+   */
+
+  ctx.globalCompositeOperation =
+    "source-in";
+
+
+  ctx.fillStyle =
+    "#ff0000";
+
+
+  ctx.fillRect(
+    0,
+    0,
+    outline.width,
+    outline.height
+  );
+
+
+  /*
+   * Remove a parte interna.
+   */
+
+  ctx.globalCompositeOperation =
+    "destination-out";
+
+
+  ctx.drawImage(
+    maskCanvas,
+    0,
+    0
+  );
+
+
+  ctx.globalCompositeOperation =
+    "source-over";
+
+
+  destinationContext.drawImage(
+    outline,
+    0,
+    0
+  );
+
+}
+
+
+// =====================================================
+// AGENDA VETORIZAÇÃO
+// =====================================================
+
+function scheduleVectorGeneration(
+  immediate = false
+) {
+
+  if (!baseCache) {
+    return;
+  }
+
+
+  clearTimeout(
+    vectorTimer
+  );
+
+
+  vectorTimer =
+    setTimeout(
+      () => {
+
+        generateFinalVector();
+
+      },
+      immediate
+        ? 10
+        : 180
+    );
+
+}
+
+
+// =====================================================
+// GERA VETOR FINAL
+// =====================================================
+
+function generateFinalVector() {
+
+  if (!baseCache) {
+    return;
+  }
+
+
+  const position =
+    Number(
+      ringPosition.value
+    ) / 100;
+
+
+  const ring =
+    calculateRingPositionSmooth(
+      baseCache.canvas,
+      position
+    );
+
+
+  const workingCanvas =
+    cloneCanvas(
+      baseCache.canvas
+    );
+
+
+  addRingToMask(
+    workingCanvas,
+    ring
+  );
+
+
+  const maskData =
+    canvasToMask(
+      workingCanvas
+    );
+
+
+  const loops =
+    traceBoundaryLoops(
+      maskData.mask,
+      maskData.width,
+      maskData.height
+    );
+
+
+  if (
+    loops.length === 0
+  ) {
+
+    return;
+  }
+
+
+  loops.sort(
+    (a, b) =>
+      Math.abs(
+        polygonArea(b)
+      ) -
+      Math.abs(
+        polygonArea(a)
+      )
+  );
+
+
+  const outerLoop =
+    simplifyClosedPolygon(
+      loops[0],
+      SIMPLIFY_TOLERANCE
+    );
+
+
+  /*
+   * Guardamos o SVG vetorial lógico,
+   * mas NÃO trocamos o preview.
+   *
+   * Portanto não ocorre nenhum salto
+   * visual depois do movimento.
+   */
+
+  finalVectorData = {
+
+    points:
+      outerLoop,
+
+    ring,
+
+    width:
+      workingCanvas.width,
+
+    height:
+      workingCanvas.height,
+
+    logoOffsetX:
+      baseCache.logoOffsetX,
+
+    logoOffsetY:
+      baseCache.logoOffsetY
+
+  };
+
+
+  vectorBadge.classList.remove(
+    "hidden"
+  );
+
+
+  status.classList.remove(
+    "hidden"
+  );
+
+
+  status.textContent =
+    `Chaveiro vetorial atualizado. ` +
+    `Tamanho: ${currentHeightMM.toFixed(0)} mm · ` +
+    `Margem: ${Number(
+      marginInput.value
+    ).toFixed(1)} mm · ` +
+    `Contorno: ${outerLoop.length} pontos.`;
+
+}
+
+
+// =====================================================
+// CRIA BASE EXPANDIDA
 // =====================================================
 
 async function createExpandedMask(
@@ -577,6 +1290,31 @@ async function createExpandedMask(
     );
 
 
+  const safePX =
+    Math.round(
+      SAFE_AREA_MM *
+      PX_PER_MM
+    );
+
+
+  const ringDiameterPX =
+    Math.round(
+      RING_OUTER_DIAMETER_MM *
+      PX_PER_MM
+    );
+
+
+  const logoOffsetX =
+    safePX +
+    marginPX;
+
+
+  const logoOffsetY =
+    safePX +
+    ringDiameterPX +
+    marginPX;
+
+
   const canvas =
     document.createElement(
       "canvas"
@@ -585,12 +1323,15 @@ async function createExpandedMask(
 
   canvas.width =
     logoWidthPX +
-    marginPX * 2;
+    marginPX * 2 +
+    safePX * 2;
 
 
   canvas.height =
     logoHeightPX +
-    marginPX * 2;
+    marginPX * 2 +
+    ringDiameterPX +
+    safePX * 2;
 
 
   const ctx =
@@ -601,10 +1342,6 @@ async function createExpandedMask(
       }
     );
 
-
-  // =================================================
-  // SVG -> IMAGEM
-  // =================================================
 
   const blob =
     new Blob(
@@ -637,15 +1374,7 @@ async function createExpandedMask(
 
 
       image.onerror =
-        () => {
-
-          reject(
-            new Error(
-              "Erro ao rasterizar SVG."
-            )
-          );
-
-        };
+        reject;
 
 
       image.src =
@@ -655,19 +1384,11 @@ async function createExpandedMask(
   );
 
 
-  ctx.clearRect(
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
-
-
   ctx.drawImage(
     image,
 
-    marginPX,
-    marginPX,
+    logoOffsetX,
+    logoOffsetY,
 
     logoWidthPX,
     logoHeightPX
@@ -679,9 +1400,17 @@ async function createExpandedMask(
   );
 
 
-  // =================================================
-  // CONVERTE EM SILHUETA
-  // =================================================
+  /*
+   * Imagem original para preview.
+   */
+
+  const logoImage =
+    image;
+
+
+  /*
+   * Transforma desenho em silhueta.
+   */
 
   const imageData =
     ctx.getImageData(
@@ -706,18 +1435,23 @@ async function createExpandedMask(
       data[i + 3] > 15
     ) {
 
-      data[i] = 0;
-      data[i + 1] = 0;
-      data[i + 2] = 0;
-      data[i + 3] = 255;
+      data[i] =
+        0;
+
+      data[i + 1] =
+        0;
+
+      data[i + 2] =
+        0;
+
+      data[i + 3] =
+        255;
 
     }
     else {
 
-      data[i] = 0;
-      data[i + 1] = 0;
-      data[i + 2] = 0;
-      data[i + 3] = 0;
+      data[i + 3] =
+        0;
 
     }
 
@@ -731,16 +1465,43 @@ async function createExpandedMask(
   );
 
 
-  return expandSilhouette(
-    canvas,
-    marginPX
-  );
+  const expanded =
+    expandSilhouette(
+      canvas,
+      marginPX
+    );
+
+
+  return {
+
+    canvas:
+      expanded,
+
+    logoImage,
+
+    logoOffsetX,
+
+    logoOffsetY,
+
+    logoWidthPX,
+
+    logoHeightPX,
+
+    bodyLeft:
+      safePX,
+
+    bodyRight:
+      safePX +
+      marginPX * 2 +
+      logoWidthPX
+
+  };
 
 }
 
 
 // =====================================================
-// EXPANSÃO MORFOLÓGICA
+// EXPANSÃO
 // =====================================================
 
 function expandSilhouette(
@@ -768,28 +1529,12 @@ function expandSilhouette(
     );
 
 
-  ctx.clearRect(
-    0,
-    0,
-    output.width,
-    output.height
-  );
+  const steps =
+    96;
 
 
-  /*
-   * Mais direções =
-   * contorno mais suave.
-   */
-
-  const steps = 128;
-
-
-  /*
-   * Vários anéis evitam lacunas
-   * no preenchimento.
-   */
-
-  const rings = 12;
+  const rings =
+    10;
 
 
   for (
@@ -798,12 +1543,10 @@ function expandSilhouette(
     ring++
   ) {
 
-    const currentRadius =
+    const r =
       radius *
-      (
-        ring /
-        rings
-      );
+      ring /
+      rings;
 
 
     for (
@@ -821,24 +1564,18 @@ function expandSilhouette(
         steps;
 
 
-      const x =
+      ctx.drawImage(
+        sourceCanvas,
+
         Math.cos(
           angle
         ) *
-        currentRadius;
+        r,
 
-
-      const y =
         Math.sin(
           angle
         ) *
-        currentRadius;
-
-
-      ctx.drawImage(
-        sourceCanvas,
-        x,
-        y
+        r
       );
 
     }
@@ -854,6 +1591,403 @@ function expandSilhouette(
 
 
   return output;
+
+}
+
+
+// =====================================================
+// CLONA CANVAS
+// =====================================================
+
+function cloneCanvas(source) {
+
+  const canvas =
+    document.createElement(
+      "canvas"
+    );
+
+
+  canvas.width =
+    source.width;
+
+
+  canvas.height =
+    source.height;
+
+
+  canvas
+    .getContext("2d")
+    .drawImage(
+      source,
+      0,
+      0
+    );
+
+
+  return canvas;
+
+}
+
+
+// =====================================================
+// TOPO DA SILHUETA
+// =====================================================
+
+function findTopPixel(
+  data,
+  width,
+  height,
+  x
+) {
+
+  x =
+    Math.round(
+      x
+    );
+
+
+  if (
+    x < 0 ||
+    x >= width
+  ) {
+
+    return null;
+  }
+
+
+  for (
+    let y = 0;
+    y < height;
+    y++
+  ) {
+
+    const alpha =
+      data[
+        (
+          y *
+          width +
+          x
+        ) *
+        4 +
+        3
+      ];
+
+
+    if (
+      alpha > 127
+    ) {
+
+      return y;
+    }
+
+  }
+
+
+  return null;
+
+}
+
+
+// =====================================================
+// POSIÇÃO SUAVE DA ARGOLA
+// =====================================================
+
+function calculateRingPositionSmooth(
+  canvas,
+  position
+) {
+
+  const ctx =
+    canvas.getContext(
+      "2d",
+      {
+        willReadFrequently: true
+      }
+    );
+
+
+  const data =
+    ctx.getImageData(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    ).data;
+
+
+  const desiredX =
+    baseCache.bodyLeft +
+    (
+      baseCache.bodyRight -
+      baseCache.bodyLeft
+    ) *
+    position;
+
+
+  const smoothingRadius =
+    Math.round(
+      1.2 *
+      PX_PER_MM
+    );
+
+
+  const sampleStep =
+    Math.round(
+      0.1 *
+      PX_PER_MM
+    );
+
+
+  let weightedY =
+    0;
+
+
+  let totalWeight =
+    0;
+
+
+  for (
+    let offset =
+      -smoothingRadius;
+
+    offset <=
+      smoothingRadius;
+
+    offset +=
+      sampleStep
+  ) {
+
+    const y =
+      findTopPixel(
+        data,
+        canvas.width,
+        canvas.height,
+        desiredX +
+        offset
+      );
+
+
+    if (
+      y === null
+    ) {
+
+      continue;
+    }
+
+
+    /*
+     * Curva suave de peso.
+     */
+
+    const normalized =
+      Math.abs(
+        offset
+      ) /
+      smoothingRadius;
+
+
+    const weight =
+      Math.cos(
+        normalized *
+        Math.PI /
+        2
+      ) ** 2;
+
+
+    weightedY +=
+      y *
+      weight;
+
+
+    totalWeight +=
+      weight;
+
+  }
+
+
+  let surfaceY;
+
+
+  if (
+    totalWeight > 0
+  ) {
+
+    surfaceY =
+      weightedY /
+      totalWeight;
+
+  }
+  else {
+
+    surfaceY =
+      findNearestTop(
+        data,
+        canvas.width,
+        canvas.height,
+        desiredX
+      );
+
+  }
+
+
+  const outerRadius =
+    RING_OUTER_DIAMETER_MM /
+    2 *
+    PX_PER_MM;
+
+
+  const innerRadius =
+    RING_HOLE_DIAMETER_MM /
+    2 *
+    PX_PER_MM;
+
+
+  const overlap =
+    RING_OVERLAP_MM *
+    PX_PER_MM;
+
+
+  return {
+
+    x:
+      desiredX,
+
+    y:
+      surfaceY -
+      outerRadius +
+      overlap,
+
+    outerRadius,
+
+    innerRadius
+
+  };
+
+}
+
+
+// =====================================================
+// TOPO MAIS PRÓXIMO
+// =====================================================
+
+function findNearestTop(
+  data,
+  width,
+  height,
+  desiredX
+) {
+
+  const center =
+    Math.round(
+      desiredX
+    );
+
+
+  for (
+    let distance = 0;
+    distance < width;
+    distance++
+  ) {
+
+    const left =
+      center -
+      distance;
+
+
+    const right =
+      center +
+      distance;
+
+
+    if (
+      left >= 0
+    ) {
+
+      const y =
+        findTopPixel(
+          data,
+          width,
+          height,
+          left
+        );
+
+
+      if (
+        y !== null
+      ) {
+
+        return y;
+      }
+
+    }
+
+
+    if (
+      right < width
+    ) {
+
+      const y =
+        findTopPixel(
+          data,
+          width,
+          height,
+          right
+        );
+
+
+      if (
+        y !== null
+      ) {
+
+        return y;
+      }
+
+    }
+
+  }
+
+
+  return (
+    SAFE_AREA_MM +
+    RING_OUTER_DIAMETER_MM
+  ) *
+  PX_PER_MM;
+
+}
+
+
+// =====================================================
+// ARGOLA NA MÁSCARA
+// =====================================================
+
+function addRingToMask(
+  canvas,
+  ring
+) {
+
+  const ctx =
+    canvas.getContext(
+      "2d"
+    );
+
+
+  ctx.fillStyle =
+    "#000000";
+
+
+  ctx.beginPath();
+
+
+  ctx.arc(
+    ring.x,
+    ring.y,
+    ring.outerRadius,
+    0,
+    Math.PI * 2
+  );
+
+
+  ctx.fill();
 
 }
 
@@ -884,69 +2018,47 @@ function canvasToMask(
     );
 
 
-  const width =
-    canvas.width;
-
-
-  const height =
-    canvas.height;
-
-
   const mask =
     new Uint8Array(
-      width *
-      height
+      canvas.width *
+      canvas.height
     );
 
 
   for (
-    let y = 0;
-    y < height;
-    y++
+    let i = 0;
+    i < mask.length;
+    i++
   ) {
 
-    for (
-      let x = 0;
-      x < width;
-      x++
-    ) {
-
-      const pixelIndex =
-        (
-          y *
-          width +
-          x
-        );
-
-
-      const rgbaIndex =
-        pixelIndex *
-        4;
-
-
-      mask[pixelIndex] =
-        imageData.data[
-          rgbaIndex + 3
-        ] > 127
-          ? 1
-          : 0;
-
-    }
+    mask[i] =
+      imageData.data[
+        i * 4 +
+        3
+      ] > 127
+        ? 1
+        : 0;
 
   }
 
 
   return {
+
     mask,
-    width,
-    height
+
+    width:
+      canvas.width,
+
+    height:
+      canvas.height
+
   };
 
 }
 
 
 // =====================================================
-// GERA ARESTAS DOS PIXELS DA SILHUETA
+// CONTORNOS
 // =====================================================
 
 function traceBoundaryLoops(
@@ -955,18 +2067,11 @@ function traceBoundaryLoops(
   height
 ) {
 
-  /*
-   * Cada pixel preenchido possui até
-   * quatro lados expostos.
-   *
-   * Esses lados formam os perímetros.
-   */
-
   const edges =
     new Map();
 
 
-  function isFilled(
+  function filled(
     x,
     y
   ) {
@@ -979,13 +2084,14 @@ function traceBoundaryLoops(
     ) {
 
       return false;
-
     }
 
 
     return (
       mask[
-        y * width + x
+        y *
+        width +
+        x
       ] === 1
     );
 
@@ -998,7 +2104,6 @@ function traceBoundaryLoops(
   ) {
 
     return `${x},${y}`;
-
   }
 
 
@@ -1009,7 +2114,7 @@ function traceBoundaryLoops(
     y2
   ) {
 
-    const start =
+    const k =
       key(
         x1,
         y1
@@ -1017,30 +2122,29 @@ function traceBoundaryLoops(
 
 
     if (
-      !edges.has(start)
+      !edges.has(k)
     ) {
 
       edges.set(
-        start,
+        k,
         []
       );
 
     }
 
 
-    edges.get(
-      start
-    ).push({
-      x: x2,
-      y: y2
+    edges.get(k).push({
+
+      x:
+        x2,
+
+      y:
+        y2
+
     });
 
   }
 
-
-  // =================================================
-  // CRIA ARESTAS EXPOSTAS
-  // =================================================
 
   for (
     let y = 0;
@@ -1055,19 +2159,18 @@ function traceBoundaryLoops(
     ) {
 
       if (
-        !isFilled(
+        !filled(
           x,
           y
         )
       ) {
+
         continue;
       }
 
 
-      // topo
-
       if (
-        !isFilled(
+        !filled(
           x,
           y - 1
         )
@@ -1083,10 +2186,8 @@ function traceBoundaryLoops(
       }
 
 
-      // direita
-
       if (
-        !isFilled(
+        !filled(
           x + 1,
           y
         )
@@ -1102,10 +2203,8 @@ function traceBoundaryLoops(
       }
 
 
-      // baixo
-
       if (
-        !isFilled(
+        !filled(
           x,
           y + 1
         )
@@ -1121,10 +2220,8 @@ function traceBoundaryLoops(
       }
 
 
-      // esquerda
-
       if (
-        !isFilled(
+        !filled(
           x - 1,
           y
         )
@@ -1144,11 +2241,8 @@ function traceBoundaryLoops(
   }
 
 
-  // =================================================
-  // SEGUE AS ARESTAS E MONTA LOOPS
-  // =================================================
-
-  const loops = [];
+  const loops =
+    [];
 
 
   while (
@@ -1156,7 +2250,9 @@ function traceBoundaryLoops(
   ) {
 
     const firstEntry =
-      edges.entries().next().value;
+      edges.entries()
+        .next()
+        .value;
 
 
     if (!firstEntry) {
@@ -1164,23 +2260,8 @@ function traceBoundaryLoops(
     }
 
 
-    const [
-      startKey,
-      destinations
-    ] = firstEntry;
-
-
-    if (
-      destinations.length === 0
-    ) {
-
-      edges.delete(
-        startKey
-      );
-
-      continue;
-
-    }
+    const startKey =
+      firstEntry[0];
 
 
     const [
@@ -1192,19 +2273,23 @@ function traceBoundaryLoops(
         .map(Number);
 
 
-    const loop = [
-      {
-        x: startX,
-        y: startY
-      }
-    ];
+    const loop = [{
+
+      x:
+        startX,
+
+      y:
+        startY
+
+    }];
 
 
     let currentKey =
       startKey;
 
 
-    let safety = 0;
+    let safety =
+      0;
 
 
     while (
@@ -1227,6 +2312,7 @@ function traceBoundaryLoops(
         !possible ||
         possible.length === 0
       ) {
+
         break;
       }
 
@@ -1264,7 +2350,6 @@ function traceBoundaryLoops(
       ) {
 
         break;
-
       }
 
     }
@@ -1273,11 +2358,6 @@ function traceBoundaryLoops(
     if (
       loop.length > 3
     ) {
-
-      /*
-       * Remove último ponto
-       * se for igual ao primeiro.
-       */
 
       const first =
         loop[0];
@@ -1314,14 +2394,15 @@ function traceBoundaryLoops(
 
 
 // =====================================================
-// ÁREA DE POLÍGONO
+// ÁREA
 // =====================================================
 
 function polygonArea(
   points
 ) {
 
-  let area = 0;
+  let area =
+    0;
 
 
   for (
@@ -1330,11 +2411,11 @@ function polygonArea(
     i++
   ) {
 
-    const p1 =
+    const a =
       points[i];
 
 
-    const p2 =
+    const b =
       points[
         (
           i + 1
@@ -1344,10 +2425,10 @@ function polygonArea(
 
 
     area +=
-      p1.x *
-      p2.y -
-      p2.x *
-      p1.y;
+      a.x *
+      b.y -
+      b.x *
+      a.y;
 
   }
 
@@ -1358,7 +2439,7 @@ function polygonArea(
 
 
 // =====================================================
-// DISTÂNCIA DE PONTO PARA SEGMENTO
+// DISTÂNCIA PONTO -> SEGMENTO
 // =====================================================
 
 function pointSegmentDistance(
@@ -1422,22 +2503,24 @@ function pointSegmentDistance(
     );
 
 
-  const projectedX =
+  const px =
     start.x +
-    t * dx;
+    t *
+    dx;
 
 
-  const projectedY =
+  const py =
     start.y +
-    t * dy;
+    t *
+    dy;
 
 
   return Math.hypot(
     point.x -
-    projectedX,
+    px,
 
     point.y -
-    projectedY
+    py
   );
 
 }
@@ -1457,7 +2540,6 @@ function simplifyRDP(
   ) {
 
     return points.slice();
-
   }
 
 
@@ -1471,15 +2553,17 @@ function simplifyRDP(
     ];
 
 
-  let maxDistance = 0;
+  let maxDistance =
+    0;
 
-  let index = -1;
+
+  let index =
+    -1;
 
 
   for (
     let i = 1;
-    i <
-    points.length - 1;
+    i < points.length - 1;
     i++
   ) {
 
@@ -1498,6 +2582,7 @@ function simplifyRDP(
 
       maxDistance =
         distance;
+
 
       index =
         i;
@@ -1532,11 +2617,14 @@ function simplifyRDP(
 
 
     return [
+
       ...left.slice(
         0,
         -1
       ),
+
       ...right
+
     ];
 
   }
@@ -1564,22 +2652,15 @@ function simplifyClosedPolygon(
   ) {
 
     return points;
-
   }
 
 
-  /*
-   * Procuramos o ponto mais à esquerda
-   * e o mais à direita.
-   *
-   * Dividimos o contorno em duas metades
-   * antes de aplicar RDP.
-   */
+  let leftIndex =
+    0;
 
 
-  let leftIndex = 0;
-
-  let rightIndex = 0;
+  let rightIndex =
+    0;
 
 
   for (
@@ -1593,7 +2674,8 @@ function simplifyClosedPolygon(
       points[leftIndex].x
     ) {
 
-      leftIndex = i;
+      leftIndex =
+        i;
 
     }
 
@@ -1603,7 +2685,8 @@ function simplifyClosedPolygon(
       points[rightIndex].x
     ) {
 
-      rightIndex = i;
+      rightIndex =
+        i;
 
     }
 
@@ -1615,10 +2698,12 @@ function simplifyClosedPolygon(
     end
   ) {
 
-    const arc = [];
+    const arc =
+      [];
 
 
-    let i = start;
+    let i =
+      start;
 
 
     while (true) {
@@ -1631,6 +2716,7 @@ function simplifyClosedPolygon(
       if (
         i === end
       ) {
+
         break;
       }
 
@@ -1649,47 +2735,42 @@ function simplifyClosedPolygon(
   }
 
 
-  const arcA =
-    collectArc(
-      leftIndex,
-      rightIndex
-    );
-
-
-  const arcB =
-    collectArc(
-      rightIndex,
-      leftIndex
-    );
-
-
-  const simpleA =
+  const a =
     simplifyRDP(
-      arcA,
+      collectArc(
+        leftIndex,
+        rightIndex
+      ),
       tolerance
     );
 
 
-  const simpleB =
+  const b =
     simplifyRDP(
-      arcB,
+      collectArc(
+        rightIndex,
+        leftIndex
+      ),
       tolerance
     );
 
 
   return [
-    ...simpleA,
-    ...simpleB.slice(
+
+    ...a,
+
+    ...b.slice(
       1,
       -1
     )
+
   ];
 
 }
 
 
 // =====================================================
-// CONVERTE POLÍGONO PARA PATH
+// PATH SVG
 // =====================================================
 
 function polygonToPath(
@@ -1697,11 +2778,10 @@ function polygonToPath(
 ) {
 
   if (
-    !points.length
+    points.length === 0
   ) {
 
     return "";
-
   }
 
 
@@ -1723,247 +2803,7 @@ function polygonToPath(
   }
 
 
-  d += " Z";
-
-
-  return d;
-
-}
-
-
-// =====================================================
-// MOSTRA SVG VETORIAL
-// =====================================================
-
-function showVectorBase(
-  points,
-  canvasWidth,
-  canvasHeight,
-  marginMM
-) {
-
-  const totalWidthMM =
-    currentWidthMM +
-    marginMM * 2;
-
-
-  const totalHeightMM =
-    currentHeightMM +
-    marginMM * 2;
-
-
-  const svgNS =
-    "http://www.w3.org/2000/svg";
-
-
-  // =================================================
-  // SVG FINAL
-  // =================================================
-
-  const outputSVG =
-    document.createElementNS(
-      svgNS,
-      "svg"
-    );
-
-
-  outputSVG.setAttribute(
-    "xmlns",
-    svgNS
-  );
-
-
-  outputSVG.setAttribute(
-    "viewBox",
-    `0 0 ${canvasWidth} ${canvasHeight}`
-  );
-
-
-  outputSVG.setAttribute(
-    "width",
-    `${totalWidthMM}mm`
-  );
-
-
-  outputSVG.setAttribute(
-    "height",
-    `${totalHeightMM}mm`
-  );
-
-
-  outputSVG.setAttribute(
-    "preserveAspectRatio",
-    "xMidYMid meet"
-  );
-
-
-  // =================================================
-  // PATH VERMELHO
-  // =================================================
-
-  const cutPath =
-    document.createElementNS(
-      svgNS,
-      "path"
-    );
-
-
-  cutPath.setAttribute(
-    "d",
-    polygonToPath(
-      points
-    )
-  );
-
-
-  cutPath.setAttribute(
-    "fill",
-    "none"
-  );
-
-
-  cutPath.setAttribute(
-    "stroke",
-    "#ff0000"
-  );
-
-
-  /*
-   * Em nosso viewBox:
-   *
-   * 1 unidade = 1 pixel interno
-   *
-   * 1 px / 40 px/mm =
-   * 0,025 mm
-   */
-
-  cutPath.setAttribute(
-    "stroke-width",
-    "1"
-  );
-
-
-  cutPath.setAttribute(
-    "stroke-linejoin",
-    "round"
-  );
-
-
-  cutPath.setAttribute(
-    "stroke-linecap",
-    "round"
-  );
-
-
-  cutPath.setAttribute(
-    "id",
-    "corte-externo"
-  );
-
-
-  outputSVG.appendChild(
-    cutPath
-  );
-
-
-  // =================================================
-  // ESCUDO ORIGINAL
-  // =================================================
-
-  const parser =
-    new DOMParser();
-
-
-  const doc =
-    parser.parseFromString(
-      currentSVGText,
-      "image/svg+xml"
-    );
-
-
-  const originalSVG =
-    doc.documentElement;
-
-
-  const marginPX =
-    Math.round(
-      marginMM *
-      PX_PER_MM
-    );
-
-
-  const logoWidthPX =
-    Math.round(
-      currentWidthMM *
-      PX_PER_MM
-    );
-
-
-  const logoHeightPX =
-    Math.round(
-      currentHeightMM *
-      PX_PER_MM
-    );
-
-
-  originalSVG.setAttribute(
-    "x",
-    marginPX
-  );
-
-
-  originalSVG.setAttribute(
-    "y",
-    marginPX
-  );
-
-
-  originalSVG.setAttribute(
-    "width",
-    logoWidthPX
-  );
-
-
-  originalSVG.setAttribute(
-    "height",
-    logoHeightPX
-  );
-
-
-  originalSVG.setAttribute(
-    "preserveAspectRatio",
-    "xMidYMid meet"
-  );
-
-
-  const importedLogo =
-    document.importNode(
-      originalSVG,
-      true
-    );
-
-
-  importedLogo.setAttribute(
-    "id",
-    "escudo-original"
-  );
-
-
-  outputSVG.appendChild(
-    importedLogo
-  );
-
-
-  // =================================================
-  // EXIBE
-  // =================================================
-
-  basePreview.innerHTML =
-    "";
-
-
-  basePreview.appendChild(
-    outputSVG
-  );
+  return d +
+    " Z";
 
 }

@@ -17,14 +17,9 @@
   >
 </head>
 
-
 <body>
 
   <main class="container">
-
-    <!-- ================================================= -->
-    <!-- CABEÇALHO                                         -->
-    <!-- ================================================= -->
 
     <header>
 
@@ -72,7 +67,9 @@
       </div>
 
 
-      <!-- Informações -->
+      <!-- ================================================= -->
+      <!-- INFORMAÇÕES                                       -->
+      <!-- ================================================= -->
 
       <div
         id="info"
@@ -85,9 +82,7 @@
             Altura do escudo
           </span>
 
-          <strong
-            id="heightInfo"
-          >
+          <strong id="heightInfo">
             --
           </strong>
 
@@ -100,9 +95,7 @@
             Largura do escudo
           </span>
 
-          <strong
-            id="widthInfo"
-          >
+          <strong id="widthInfo">
             --
           </strong>
 
@@ -111,18 +104,50 @@
       </div>
 
 
-      <!-- Controles da base -->
+      <!-- ================================================= -->
+      <!-- CONTROLES DO CHAVEIRO                              -->
+      <!-- ================================================= -->
 
       <div
         id="outlineControls"
         class="controls hidden"
       >
 
-        <div class="margin-control">
+        <!-- TAMANHO -->
 
-          <label
-            for="marginInput"
+        <div class="control-block">
+
+          <label for="sizeInput">
+
+            Tamanho
+
+            <strong>
+              <span id="sizeValue">
+                30
+              </span>
+              mm
+            </strong>
+
+          </label>
+
+
+          <input
+            type="range"
+            id="sizeInput"
+            min="20"
+            max="35"
+            step="1"
+            value="30"
           >
+
+        </div>
+
+
+        <!-- MARGEM -->
+
+        <div class="control-block">
+
+          <label for="marginInput">
 
             Margem da base
 
@@ -148,11 +173,40 @@
         </div>
 
 
+        <!-- ARGOLA -->
+
+        <div class="control-block">
+
+          <label for="ringPosition">
+
+            Posição da argola
+
+            <strong>
+              <span id="ringPositionValue">
+                25
+              </span>%
+            </strong>
+
+          </label>
+
+
+          <input
+            type="range"
+            id="ringPosition"
+            min="5"
+            max="95"
+            step="1"
+            value="25"
+          >
+
+        </div>
+
+
         <button
           id="generateBase"
           class="primary-button"
         >
-          Gerar base vetorial
+          Gerar chaveiro
         </button>
 
       </div>
@@ -161,7 +215,7 @@
 
 
     <!-- ================================================= -->
-    <!-- PREVIEWS LADO A LADO                              -->
+    <!-- PREVIEWS                                           -->
     <!-- ================================================= -->
 
     <section class="preview-section">
@@ -169,7 +223,7 @@
       <div class="preview-grid">
 
 
-        <!-- ESCUDO ORIGINAL -->
+        <!-- ESCUDO -->
 
         <article class="preview-card">
 
@@ -179,7 +233,10 @@
               Escudo
             </h2>
 
-            <span class="badge">
+            <span
+              id="sizeBadge"
+              class="badge"
+            >
               30 mm
             </span>
 
@@ -187,7 +244,7 @@
 
 
           <p class="section-description">
-            SVG original normalizado proporcionalmente.
+            SVG original dimensionado proporcionalmente.
           </p>
 
 
@@ -205,15 +262,14 @@
         </article>
 
 
-
-        <!-- BASE -->
+        <!-- CHAVEIRO -->
 
         <article class="preview-card">
 
           <div class="preview-title">
 
             <h2>
-              Base do chaveiro
+              Chaveiro
             </h2>
 
             <span
@@ -227,7 +283,7 @@
 
 
           <p class="section-description">
-            Linha vermelha representa o corte externo.
+            Vermelho = linhas de corte.
           </p>
 
 
@@ -237,7 +293,7 @@
           >
 
             <span class="placeholder">
-              Gere a base para visualizar
+              Gere o chaveiro para visualizar
             </span>
 
           </div>
@@ -248,10 +304,6 @@
 
     </section>
 
-
-    <!-- ================================================= -->
-    <!-- STATUS                                            -->
-    <!-- ================================================= -->
 
     <div
       id="status"
