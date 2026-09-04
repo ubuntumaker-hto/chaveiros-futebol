@@ -205,11 +205,18 @@ O resultado depende da qualidade do SVG utilizado como entrada.
 Prefira arquivos:
 
 - vetoriais;
-- com `viewBox` definido;
 - com formas fechadas;
 - sem efeitos complexos;
 - sem máscaras ou filtros desnecessários;
 - com bom contraste entre áreas do desenho.
+
+O gerador também aceita SVGs **sem `viewBox`**. Nesses casos:
+
+1. se o arquivo possuir `width` e `height`, essas dimensões são usadas para criar automaticamente um `viewBox` equivalente;
+2. se também não houver `width` e `height` utilizáveis, o gerador aplica um viewport técnico temporário;
+3. depois da leitura, a geometria real do escudo é medida e normalizada para o tamanho escolhido no gerador.
+
+No modo Chaveiro, a altura nominal padrão continua sendo **30 mm**, independentemente da unidade ou do tamanho usado internamente pelo SVG original.
 
 Logotipos excessivamente detalhados podem gerar gravações muito densas em peças pequenas.
 
@@ -251,3 +258,11 @@ Não é necessária instalação de software adicional para utilizar o gerador.
 ## Projeto
 
 Desenvolvido no contexto das atividades do **NuRIA — Núcleo de Pesquisas em Robótica e IA**.# chaveiros-futebol
+
+
+### Visualização de SVGs sem `viewBox`
+
+A miniatura exibida no painel também recebe o `viewBox` calculado automaticamente. Isso evita que SVGs que possuem apenas `width` e `height` sejam mostrados parcialmente ou truncados no navegador.
+
+Essa correção afeta somente a visualização do arquivo carregado; a geometria e as dimensões finais do chaveiro continuam seguindo os parâmetros definidos no gerador.
+

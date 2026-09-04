@@ -1,14 +1,21 @@
 // =====================================================
 // Gerador de chaveiros de futebol - NuRIA
-// Versão 20
+// Versão 22
 //
 // vermelho = corte
 // azul     = gravação
 // preto    = preenchimento opcional
 //
-// V20:
+// V22:
 //
-// - mantém a geometria da V18/V19
+// - mantém a geometria e o padrão de saída da V21
+// - corrige também a miniatura do SVG carregado quando não existe viewBox
+// - a miniatura passa a usar o mesmo viewBox sintetizado usado pelo motor vetorial
+// - aceita SVGs sem viewBox
+// - quando houver width/height, cria automaticamente um viewBox equivalente
+// - se também faltarem width/height, usa um viewport técnico temporário
+// - a dimensão física final continua sendo definida pelo gerador
+//   (30 mm de altura nominal por padrão no modo Chaveiro)
 //
 // PADRÃO DO ARQUIVO BAIXADO:
 //
@@ -1637,6 +1644,259 @@ function possuiStroke(estilo) {
 
 
 // =====================================================
+// VIEWBOX COMPATÍVEL
+// =====================================================
+
+function comprimentoSvgParaPx(
+    valor
+) {
+
+    const texto =
+        String(
+            valor || ""
+        )
+            .trim();
+
+
+    if (!texto) {
+
+        return NaN;
+    }
+
+
+    const match =
+        texto.match(
+            /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*(px|pt|pc|mm|cm|in)?$/i
+        );
+
+
+    if (!match) {
+
+        return NaN;
+    }
+
+
+    const numero =
+        Number(
+            match[1]
+        );
+
+
+    if (
+        !Number.isFinite(
+            numero
+        ) ||
+        numero <= 0
+    ) {
+
+        return NaN;
+    }
+
+
+    const unidade =
+        (
+            match[2] ||
+            "px"
+        )
+            .toLowerCase();
+
+
+    switch (
+        unidade
+    ) {
+
+        case "in":
+            return numero * 96;
+
+        case "cm":
+            return numero * 96 / 2.54;
+
+        case "mm":
+            return numero * 96 / 25.4;
+
+        case "pt":
+            return numero * 96 / 72;
+
+        case "pc":
+            return numero * 16;
+
+        case "px":
+        default:
+            return numero;
+    }
+}
+
+
+function parseViewBoxSvg(
+    valor
+) {
+
+    const numeros =
+        String(
+            valor || ""
+        )
+            .trim()
+            .split(
+                /[\s,]+/
+            )
+            .filter(Boolean)
+            .map(Number);
+
+
+    if (
+        numeros.length !== 4 ||
+        numeros.some(
+            numero =>
+                !Number.isFinite(
+                    numero
+                )
+        ) ||
+        numeros[2] <= 0 ||
+        numeros[3] <= 0
+    ) {
+
+        return null;
+    }
+
+
+    return numeros;
+}
+
+
+function resolverViewBoxSvg(
+    root
+) {
+
+    const original =
+        parseViewBoxSvg(
+            root.getAttribute(
+                "viewBox"
+            )
+        );
+
+
+    if (original) {
+
+        return {
+
+            viewBox:
+                original,
+
+            sintetico:
+                false,
+
+            origem:
+                "viewBox"
+        };
+    }
+
+
+    /*
+     * Muitos arquivos do football-logos.cc não trazem
+     * viewBox, mas possuem width e height.
+     *
+     * SVG sem viewBox usa, por padrão, o próprio viewport
+     * como sistema de coordenadas. Portanto podemos criar
+     * um viewBox equivalente a partir dessas dimensões.
+     */
+
+    const largura =
+        comprimentoSvgParaPx(
+            root.getAttribute(
+                "width"
+            )
+        );
+
+
+    const altura =
+        comprimentoSvgParaPx(
+            root.getAttribute(
+                "height"
+            )
+        );
+
+
+    if (
+        Number.isFinite(
+            largura
+        ) &&
+        Number.isFinite(
+            altura
+        ) &&
+        largura > 0 &&
+        altura > 0
+    ) {
+
+        const viewBox = [
+            0,
+            0,
+            largura,
+            altura
+        ];
+
+
+        root.setAttribute(
+            "viewBox",
+            viewBox.join(" ")
+        );
+
+
+        return {
+
+            viewBox,
+
+            sintetico:
+                true,
+
+            origem:
+                "width-height"
+        };
+    }
+
+
+    /*
+     * Último fallback:
+     *
+     * Se o SVG não informar viewBox nem dimensões físicas,
+     * usamos um viewport técnico. A dimensão física do
+     * chaveiro NÃO depende deste número: depois o PathKit
+     * calcula os bounds reais da geometria e o gerador
+     * normaliza o escudo para a altura escolhida pelo
+     * usuário (30 mm por padrão).
+     *
+     * Isto atende SVGs vetoriais comuns baseados em
+     * coordenadas absolutas. Arquivos baseados fortemente
+     * em percentuais ainda podem exigir correção na origem.
+     */
+
+    const viewBox = [
+        0,
+        0,
+        1000,
+        1000
+    ];
+
+
+    root.setAttribute(
+        "viewBox",
+        viewBox.join(" ")
+    );
+
+
+    return {
+
+        viewBox,
+
+        sintetico:
+            true,
+
+        origem:
+            "fallback"
+    };
+}
+
+
+// =====================================================
 // SVG -> GEOMETRIA
 // =====================================================
 
@@ -1722,56 +1982,25 @@ function svgParaGeometriasPathKit(
     }
 
 
-    const viewBoxRaw =
-        root.getAttribute(
-            "viewBox"
+    const infoViewBox =
+        resolverViewBoxSvg(
+            root
         );
-
-
-    if (!viewBoxRaw) {
-
-        suporte.remove();
-
-
-        throw new Error(
-            "O SVG não possui viewBox."
-        );
-    }
 
 
     const viewBox =
-        viewBoxRaw
-            .trim()
-            .split(/[\s,]+/)
-            .map(Number);
-
-
-    if (
-        viewBox.length !== 4 ||
-        viewBox.some(
-            valor =>
-                !Number.isFinite(valor)
-        )
-    ) {
-
-        suporte.remove();
-
-
-        throw new Error(
-            "O viewBox do SVG é inválido."
-        );
-    }
+        infoViewBox.viewBox;
 
 
     root.setAttribute(
         "width",
-        `${viewBox[2]}px`
+        `${Math.abs(viewBox[2])}px`
     );
 
 
     root.setAttribute(
         "height",
-        `${viewBox[3]}px`
+        `${Math.abs(viewBox[3])}px`
     );
 
 
@@ -2126,7 +2355,9 @@ function svgParaGeometriasPathKit(
 
             preenchimentos,
 
-            tracos
+            tracos,
+
+            infoViewBox
         };
     }
 
@@ -2200,7 +2431,18 @@ function prepararDadosSvg(
             geo.tracos
                 ? geo.tracos
                     .toSVGString()
-                : ""
+                : "",
+
+        viewBoxSintetico:
+            Boolean(
+                geo.infoViewBox &&
+                geo.infoViewBox.sintetico
+            ),
+
+        origemViewBox:
+            geo.infoViewBox
+                ? geo.infoViewBox.origem
+                : "viewBox"
     };
 
 
@@ -3788,7 +4030,18 @@ async function gerarPreview(
                             : "Prévia do card sem argola atualizada."
                     )
 
-                    : "Prévia do chaveiro atualizada."
+                    : (
+                        dadosSvg.viewBoxSintetico
+
+                            ? (
+                                dadosSvg.origemViewBox === "width-height"
+
+                                    ? "Prévia do chaveiro atualizada. O SVG não possui viewBox; width/height foram usados automaticamente."
+                                    : "Prévia do chaveiro atualizada. O SVG não possui viewBox nem dimensões; foi aplicado um viewport técnico e o tamanho final foi normalizado."
+                            )
+
+                            : "Prévia do chaveiro atualizada."
+                    )
             );
         }
 
@@ -4128,6 +4381,28 @@ async function carregarArquivo(
     }
 
 
+    /*
+     * A miniatura lateral precisa receber o mesmo
+     * tratamento dos SVGs sem viewBox.
+     *
+     * Antes da V22, width/height eram removidos logo
+     * abaixo. Em um SVG sem viewBox isso fazia o
+     * navegador assumir o viewport padrão de 300 × 150,
+     * truncando, por exemplo, arquivos altos como Bahia
+     * e São Paulo.
+     *
+     * Agora sintetizamos o viewBox ANTES de retirar
+     * width/height. Assim o desenho inteiro é escalado
+     * para caber no painel, sem alterar o arquivo
+     * original utilizado na geração.
+     */
+
+    const infoViewBoxPreview =
+        resolverViewBoxSvg(
+            svg
+        );
+
+
     svg.removeAttribute(
         "width"
     );
@@ -4141,6 +4416,39 @@ async function carregarArquivo(
     svg.setAttribute(
         "preserveAspectRatio",
         "xMidYMid meet"
+    );
+
+
+    svg.setAttribute(
+        "width",
+        "100%"
+    );
+
+
+    svg.setAttribute(
+        "height",
+        "100%"
+    );
+
+
+    svg.style.display =
+        "block";
+
+
+    svg.style.maxWidth =
+        "100%";
+
+
+    svg.style.maxHeight =
+        "100%";
+
+
+    console.log(
+        "ViewBox da prévia:",
+        infoViewBoxPreview.viewBox.join(" "),
+        infoViewBoxPreview.sintetico
+            ? `(sintetizado: ${infoViewBoxPreview.origem})`
+            : "(original)"
     );
 
 
