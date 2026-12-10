@@ -1,6 +1,6 @@
 // =====================================================
 // Gerador de chaveiros de futebol - NuRIA
-// Versão 22
+// Versão 22.1.0
 //
 // vermelho = corte
 // azul     = gravação
